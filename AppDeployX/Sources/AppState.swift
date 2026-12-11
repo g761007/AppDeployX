@@ -209,7 +209,8 @@ class AppState: ObservableObject {
 
         Task {
             defer { isRefreshing = false }
-            async let devicectlList = list(devicectl, skip: force == .iosDeploy)
+            // Listed even when ios-deploy is forced, so Wi-Fi devices can be shown as blocked.
+            async let devicectlList = list(devicectl, skip: false)
             async let iosDeployList = list(iosDeploy, skip: force == .devicectl)
             let (fromDevicectl, fromIOSDeploy) = await (devicectlList, iosDeployList)
 

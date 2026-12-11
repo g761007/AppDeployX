@@ -89,4 +89,12 @@ struct DevicectlParserTests {
         #expect(DevicectlBackend.capabilities(inDetails: json) == [DevicectlBackend.installCapability])
         #expect(DevicectlBackend.capabilities(inDetails: [:]).isEmpty)
     }
+
+    @Test(arguments: ["devicectl-install-success.json", "devicectl-launch-success.json"])
+    func realSuccessOutputsAreSuccessWithoutError(fixture: String) throws {
+        // Captured from a real USB install and launch (iOS 18.5) on 2026-12-11, de-identified.
+        let json = try #require(try JSONSerialization.jsonObject(with: Fixture.data(fixture)) as? [String: Any])
+        #expect(DevicectlBackend.outcome(of: json) == "success")
+        #expect(DevicectlBackend.errorInfo(in: json) == nil)
+    }
 }
