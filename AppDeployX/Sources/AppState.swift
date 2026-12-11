@@ -22,7 +22,8 @@ class AppState: ObservableObject {
     }
     @Published var logText: String = ""
     @Published var isRefreshing: Bool = false
-    @Published var isInstalling: Bool = false
+    @Published private(set) var phase: InstallPhase = .idle
+    var isInstalling: Bool { phase.isBusy }
     
     // Queue & buffer for handling logs
     private let logQueue = DispatchQueue(label: "AppDeployX.logQueue")
@@ -33,6 +34,8 @@ class AppState: ObservableObject {
     
     // Currently running installation
     private var installTask: Task<Void, Never>?
+    // Set when the user presses Cancel; decides the final phase regardless of exit code
+    private var didCancel = false
     
     // Recent 5 Apps
     @Published var recentAppURLs: [URL] = []
@@ -225,7 +228,12 @@ class AppState: ObservableObject {
     
     // MARK: - Install
 
+    private func send(_ event: InstallEvent) {
+        phase = InstallPhase.reduce(phase, event, didCancel: didCancel, now: Date())
+    }
+
     func installApp() {
+        guard !phase.isBusy else { return }
         guard let appURL = appURL else {
             appendLog("Please select an .app file first.")
             return
@@ -235,35 +243,42 @@ class AppState: ObservableObject {
             return
         }
 
-        isInstalling = true
+        didCancel = false
+        send(.started(device: device.name))
         appendLog("=== Install to \(device.name) [\(device.id)] ===")
         appendLog("App: \(appURL.path)")
 
         let backend = iosDeploy
         installTask = Task {
-            defer {
-                isInstalling = false
-                installTask = nil
-            }
             do {
                 try await backend.install(appURL: appURL, on: device, log: logSink)
-                appendLog("=== Install finished ===")
+                send(.installSucceeded)
             } catch {
-                logFailure(error)
+                if !didCancel { logFailure(error) }
+                send(.installFailed(error as? DeployError ?? DeployError(
+                    kind: .unknown, title: "Install failed", recovery: "See the log for details.",
+                    raw: error.localizedDescription)))
             }
+            switch phase {
+            case .succeeded: appendLog("=== Install succeeded ===")
+            case .cancelled: appendLog("=== Install cancelled ===")
+            default: appendLog("=== Install failed ===")
+            }
+            installTask = nil
         }
     }
 
     // MARK: - Cancel Install
 
     func cancelInstall() {
-        guard let installTask else {
+        guard phase.isBusy, let installTask else {
             appendLog("No installation in progress to cancel.")
             return
         }
         appendLog("=== Cancel install requested ===")
-        installTask.cancel()   // Terminates the running tool
-        isInstalling = false
+        didCancel = true
+        send(.cancelRequested)
+        installTask.cancel()   // Terminates the running tool; phase becomes .cancelled when it exits
     }
 
 }

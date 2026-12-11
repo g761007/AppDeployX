@@ -143,24 +143,20 @@ struct ContentView: View {
                 Button {
                     state.installApp()
                 } label: {
-                    HStack {
-                        if state.isInstalling {
-                            ProgressView()
-                                .scaleEffect(0.8)
-                        }
-                        Text("Install to Selected Device")
-                    }
+                    Text("Install to Selected Device")
                 }
                 .disabled(state.isInstalling || state.appURL == nil || state.selectedDevice == nil)
-                
+
                 if state.isInstalling {
-                    Button("Cancel Install") {
+                    Button(state.phase == .cancelling ? "Cancelling…" : "Cancel Install", role: .cancel) {
                         state.cancelInstall()
                     }
-                    .foregroundColor(.red)
+                    .disabled(state.phase == .cancelling)
                 }
             }
-            
+
+            InstallStatusView(phase: state.phase)
+
             // Recent Apps section
             if !state.recentAppURLs.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -314,5 +310,43 @@ struct DeviceRow: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 1)
         )
+    }
+}
+
+/// Shows the current or last install result below the Install button.
+struct InstallStatusView: View {
+    let phase: InstallPhase
+
+    var body: some View {
+        switch phase {
+        case .idle:
+            EmptyView()
+        case .installing(let device, _):
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Installing to \(device)…")
+            }
+        case .cancelling:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Cancelling…")
+            }
+        case .succeeded(let device, let date):
+            Label("Installed on \(device) · \(date.formatted(date: .omitted, time: .shortened))",
+                  systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .failed(let error, _):
+            VStack(alignment: .leading, spacing: 2) {
+                Label(error.title, systemImage: "xmark.octagon.fill")
+                    .foregroundStyle(.red)
+                Text(error.recovery)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+        case .cancelled:
+            Label("Install cancelled", systemImage: "stop.circle")
+                .foregroundStyle(.secondary)
+        }
     }
 }
