@@ -20,6 +20,7 @@ class AppState: ObservableObject {
             saveLastAppURL()
             appInfo = appURL.flatMap { try? AppBundleInfo.read(appURL: $0) }
             preflightOverrides = []
+            applyRememberedDevices()
             if let url = appURL {
                 addRecentApp(url)
             }
@@ -37,6 +38,17 @@ class AppState: ObservableObject {
     @Published var logFilterDeviceID: String?
     var visibleLogText: String { LogLine.render(logLines, deviceID: logFilterDeviceID) }
     @Published var isRefreshing: Bool = false
+    /// Named device groups; each remembers the apps it was used for.
+    @Published var groups: [DeviceGroup] = GroupRules.decode(UserDefaults.standard.data(forKey: "DeviceGroups")) {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(groups), forKey: "DeviceGroups") }
+    }
+    /// The group whose members are checked now (applied by the user or for the chosen app).
+    @Published var activeGroupID: UUID?
+    /// Devices each app (bundle id) was last installed to, used when no group is remembered for it.
+    var lastTargetsByBundleID: [String: [String]] {
+        get { UserDefaults.standard.dictionary(forKey: "LastTargetsByBundleID") as? [String: [String]] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "LastTargetsByBundleID") }
+    }
     /// The current or last batch install.
     @Published private(set) var batch: BatchRun?
     /// The last batch's app and devices, for "Install Again" (⌘R).

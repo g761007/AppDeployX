@@ -19,6 +19,7 @@ extension AppState {
         } else {
             checkedDeviceIDs.insert(device.id)
         }
+        activeGroupID = GroupRules.stillActive(groupID: activeGroupID, groups: groups, checked: checkedDeviceIDs)
     }
 
     /// Installs the chosen app to every checked device that is ready.
@@ -35,8 +36,9 @@ extension AppState {
                 appendLog("Skipped: \(reason)", device: job.device)
             }
         }
-        lastBatch = LastBatch(appPath: appURL.path,
-                              deviceIDs: plan.jobs.filter { $0.state == .queued }.map(\.id))
+        let targets = plan.jobs.filter { $0.state == .queued }.map(\.id)
+        lastBatch = LastBatch(appPath: appURL.path, deviceIDs: targets)
+        rememberTargets(targets)
         engine.start(appURL: appURL, app: appInfo, jobs: plan.jobs,
                      launchAfterInstall: launchAfterInstall, maxConcurrent: maxConcurrentInstalls)
     }

@@ -128,6 +128,12 @@ struct AppCardView: View {
                 }
             }
 
+            if let group = state.activeGroup {
+                Label("Group: \(group.name)", systemImage: "person.2")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+
             if let reason = state.plan.disabledReason, !state.isInstalling {
                 Text(reason)
                     .font(.callout)
