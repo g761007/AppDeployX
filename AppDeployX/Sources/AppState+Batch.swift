@@ -35,8 +35,33 @@ extension AppState {
                 appendLog("Skipped: \(reason)", device: job.device)
             }
         }
+        lastBatch = LastBatch(appPath: appURL.path,
+                              deviceIDs: plan.jobs.filter { $0.state == .queued }.map(\.id))
         engine.start(appURL: appURL, app: appInfo, jobs: plan.jobs,
                      launchAfterInstall: launchAfterInstall, maxConcurrent: maxConcurrentInstalls)
+    }
+
+    var installAgainUnavailableReason: String? {
+        guard let lastBatch else { return "No batch has run yet." }
+        return lastBatch.unavailableReason(appExists: FileManager.default.fileExists(atPath: lastBatch.appPath),
+                                           listedDeviceIDs: Set(devices.map(\.id)), isBusy: isInstalling)
+    }
+
+    /// Installs the last batch's app (usually rebuilt since) to the last batch's devices.
+    func installAgain() {
+        guard let lastBatch else { return }
+        if let reason = installAgainUnavailableReason {
+            appendLog(reason)
+            return
+        }
+        if appURL?.path != lastBatch.appPath {
+            selectApp(lastBatch.appURL, source: "install again")
+        } else {
+            // Re-read Info.plist: the app was probably rebuilt.
+            appURL = lastBatch.appURL
+        }
+        checkedDeviceIDs = Set(lastBatch.deviceIDs)
+        installBatch()
     }
 
     func cancelInstall(deviceID: String) {

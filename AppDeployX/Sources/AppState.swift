@@ -39,6 +39,10 @@ class AppState: ObservableObject {
     @Published var isRefreshing: Bool = false
     /// The current or last batch install.
     @Published private(set) var batch: BatchRun?
+    /// The last batch's app and devices, for "Install Again" (⌘R).
+    @Published var lastBatch: LastBatch? = LastBatch.decode(UserDefaults.standard.data(forKey: "LastBatch")) {
+        didSet { UserDefaults.standard.set(lastBatch?.encoded(), forKey: "LastBatch") }
+    }
     var isInstalling: Bool { batch?.isBusy ?? false }
     /// Which checked devices the next batch installs to or skips, and why Install may be disabled.
     var plan: BatchPlan {
@@ -279,7 +283,7 @@ class AppState: ObservableObject {
     }
 
     func logFailure(_ error: Error) {
-        BatchEngine.logFailure(error, to: logSink)
+        BatchEngine.logFailure(error) { appendLog($0) }
     }
 
     // MARK: - Open Build Folder

@@ -105,6 +105,17 @@ struct AppCardView: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(state.plan.disabledReason != nil)
 
+                if let last = state.lastBatch {
+                    Button("Install Again") {
+                        state.installAgain()
+                    }
+                    .controlSize(.large)
+                    .keyboardShortcut("r", modifiers: .command)
+                    .disabled(state.installAgainUnavailableReason != nil)
+                    .help(state.installAgainUnavailableReason
+                          ?? "Install \(last.appURL.lastPathComponent) again to the \(last.deviceIDs.count) device(s) of the last batch (⌘R).")
+                }
+
                 Toggle("Launch after install", isOn: $state.launchAfterInstall)
                     .disabled(state.isInstalling)
                     .help("Open the app on each device after a successful install. Needs devicectl (not available with ios-deploy).")

@@ -207,7 +207,7 @@ final class BatchEngine {
         }
     }
 
-    nonisolated static func logFailure(_ error: Error, to log: LogSink) {
+    nonisolated static func logFailure(_ error: Error, to log: (String) -> Void) {
         if let error = error as? DeployError {
             log("ERROR: \(error.title)")
             log(error.recovery)
