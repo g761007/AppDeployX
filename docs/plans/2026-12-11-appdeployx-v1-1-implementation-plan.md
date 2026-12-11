@@ -54,7 +54,7 @@
 ## 二、現況（已驗證）
 
 **Repo**
-- 路徑：`/Users/daniel/Documents/program/ios/AppDeployX`
+- 路徑：repository 根目錄
 - 目前分支 `docs/add-claude-md`，比 `main` 多 1 個 commit（`3872a1e`，只改 `CLAUDE.md` 與 `README.md`），**沒有 upstream，只在本機**。`main` 追蹤 `origin/main`。工作目錄乾淨。
 - 程式只有兩個檔：`AppDeployX.swift`（21 行，`WindowGroup` + `@StateObject AppState`）與 `ContentView.swift`（734 行，模型、`AppState`、全部 UI）。
 - 專案設定：`SWIFT_VERSION = 5.0`、`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`、`SWIFT_APPROACHABLE_CONCURRENCY = YES`、`MACOSX_DEPLOYMENT_TARGET = 26.0`、sandbox 關閉、hardened runtime 開啟、`AppDeployX/` 是 synchronized group（新檔放進 `Sources/` 會自動加入 target）。**沒有 test target。**
