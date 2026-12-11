@@ -11,7 +11,7 @@ typealias LogSink = @Sendable (String) -> Void
 /// Cancellation is done by cancelling the calling Task.
 nonisolated protocol DeviceBackend: Sendable {
     var kind: BackendKind { get }
-    func isAvailable() -> Bool
+    func isAvailable() async -> Bool
     func listDevices(log: @escaping LogSink) async throws -> [Device]
     func install(appURL: URL, on device: Device, log: @escaping LogSink) async throws
 }

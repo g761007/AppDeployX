@@ -9,6 +9,7 @@ import Foundation
 nonisolated struct DeployError: Error, Equatable, Sendable {
     enum Kind: Sendable, Equatable {
         case toolMissing
+        case wifiUnreachable
         case unknown
     }
 

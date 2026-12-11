@@ -24,6 +24,8 @@ class AppState: ObservableObject {
     @Published var logText: String = ""
     @Published var isRefreshing: Bool = false
     @Published private(set) var phase: InstallPhase = .idle
+    /// The device of the running install (used for the slow Wi-Fi hint).
+    @Published private(set) var activeInstallDevice: Device?
     var isInstalling: Bool { phase.isBusy }
     var installBlockReason: String? {
         InstallGate.blockReason(device: selectedDevice, appURL: appURL, isBusy: phase.isBusy)
@@ -178,7 +180,10 @@ class AppState: ObservableObject {
     
     // MARK: - Refresh Devices
 
+    private let devicectl = DevicectlBackend()
     private let iosDeploy = IOSDeployBackend()
+    /// Hidden override: `defaults write com.tw.AppDeployX ForceBackend ios-deploy|devicectl`
+    private let forceBackendKey = "ForceBackend"
 
     /// Log callback safe to call from any thread.
     private var logSink: LogSink {
@@ -192,22 +197,57 @@ class AppState: ObservableObject {
         isRefreshing = true
         appendLog("=== Refresh devices ===")
 
-        let backend = iosDeploy
+        let devicectl = devicectl
+        let iosDeploy = iosDeploy
+        let force = BackendSelector.forcedBackend(UserDefaults.standard.string(forKey: forceBackendKey))
+        if let force {
+            appendLog("ForceBackend override active: \(force.displayName)")
+        }
+
         Task {
             defer { isRefreshing = false }
-            do {
-                let parsed = try await backend.listDevices(log: logSink)
-                selectedDeviceID = InstallGate.nextSelection(previousID: selectedDeviceID, devices: parsed)
-                devices = parsed
-                if parsed.isEmpty {
-                    appendLog("No physical devices found.")
-                } else {
-                    appendLog("Found \(parsed.count) device(s).")
+            async let devicectlList = list(devicectl, skip: force == .iosDeploy)
+            async let iosDeployList = list(iosDeploy, skip: force == .devicectl)
+            let (fromDevicectl, fromIOSDeploy) = await (devicectlList, iosDeployList)
+
+            if fromDevicectl == nil && fromIOSDeploy == nil {
+                appendLog("ERROR: No usable install tool. Install Xcode (recommended, provides devicectl) or run: brew install ios-deploy")
+            }
+            let merged = BackendSelector.merge(devicectl: fromDevicectl, iosDeploy: fromIOSDeploy, force: force)
+            selectedDeviceID = InstallGate.nextSelection(previousID: selectedDeviceID, devices: merged)
+            devices = merged
+
+            if merged.isEmpty {
+                appendLog("No physical devices found.")
+            } else {
+                appendLog("Found \(merged.count) device(s).")
+                for device in merged {
+                    appendLog("  \(device.name) · iOS \(device.osVersion) · \(device.connection.displayName) · \(device.backend.displayName)")
                 }
-            } catch {
-                logFailure(error)
             }
         }
+    }
+
+    /// Lists devices with one backend; nil when the tool is missing, skipped or failed.
+    private func list(_ backend: some DeviceBackend, skip: Bool) async -> [Device]? {
+        guard !skip else { return nil }
+        guard await backend.isAvailable() else {
+            if backend.kind == .devicectl {
+                appendLog("devicectl not found. Install Xcode to use devicectl; falling back to ios-deploy.")
+            }
+            return nil
+        }
+        do {
+            return try await backend.listDevices(log: logSink)
+        } catch {
+            appendLog("\(backend.kind.displayName) could not list devices:")
+            logFailure(error)
+            return nil
+        }
+    }
+
+    private func backend(for device: Device) -> any DeviceBackend {
+        device.backend == .devicectl ? devicectl : iosDeploy
     }
 
     private func logFailure(_ error: Error) {
@@ -259,13 +299,18 @@ class AppState: ObservableObject {
             appendLog("Please select a device first.")
             return
         }
+        if let reason = installBlockReason {
+            appendLog(reason)
+            return
+        }
 
         didCancel = false
         send(.started(device: device.name))
-        appendLog("=== Install to \(device.name) [\(device.id)] ===")
+        appendLog("=== Install to \(device.name) [\(device.id)] via \(device.backend.displayName), \(device.connection.displayName) ===")
         appendLog("App: \(appURL.path)")
 
-        let backend = iosDeploy
+        let backend = backend(for: device)
+        activeInstallDevice = device
         installTask = Task {
             do {
                 try await backend.install(appURL: appURL, on: device, log: logSink)
@@ -282,6 +327,7 @@ class AppState: ObservableObject {
             default: appendLog("=== Install failed ===")
             }
             installTask = nil
+            activeInstallDevice = nil
         }
     }
 

@@ -10,8 +10,25 @@ nonisolated enum InstallGate {
     /// Why Install is disabled, or nil when it can run.
     static func blockReason(device: Device?, appURL: URL?, isBusy: Bool) -> String? {
         if isBusy { return "An install is in progress." }
-        if device == nil { return "Select a device first." }
+        guard let device else { return "Select a device first." }
         if appURL == nil { return "Choose an .app first." }
+        return deviceBlockReason(device)
+    }
+
+    /// Device problems known before installing, from the device list.
+    static func deviceBlockReason(_ device: Device) -> String? {
+        if device.backend == .iosDeploy && device.connection == .wifi {
+            return "ios-deploy supports USB only. Connect \(device.name) with a cable, or remove the ForceBackend override."
+        }
+        if !device.isPaired {
+            return "\(device.name) is not paired with this Mac. Unlock it, tap Trust, then refresh."
+        }
+        if device.developerModeEnabled == false {
+            return "Developer Mode is off on \(device.name). Turn it on in Settings > Privacy & Security > Developer Mode, then refresh."
+        }
+        if !device.canInstall {
+            return "\(device.name) can't accept installs right now. Unlock it and refresh, or install ios-deploy for older iOS versions."
+        }
         return nil
     }
 

@@ -177,7 +177,8 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
             }
 
-            InstallStatusView(phase: state.phase)
+            InstallStatusView(phase: state.phase,
+                              isWiFi: state.activeInstallDevice?.connection == .wifi)
 
             // Recent Apps section
             if !state.recentAppURLs.isEmpty {
@@ -308,9 +309,24 @@ struct DeviceRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(device.name)
                     .font(.body)
-                Text("iOS \(device.osVersion)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack(spacing: 6) {
+                    Text("iOS \(device.osVersion)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Tag(text: device.connection.displayName,
+                        systemImage: device.connection == .wifi ? "wifi" : "cable.connector")
+                    Tag(text: device.backend.displayName, systemImage: nil)
+                }
+                if let warning = InstallGate.deviceBlockReason(device) {
+                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if device.connection == .wifi && !device.isConnected {
+                    Text("Connects over Wi-Fi when you install")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
                 Text(device.id)
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -332,15 +348,29 @@ struct DeviceRow: View {
 /// Shows the current or last install result below the Install button.
 struct InstallStatusView: View {
     let phase: InstallPhase
+    var isWiFi = false
+    /// After this many seconds on Wi-Fi, suggest USB.
+    private let slowWiFiSeconds: TimeInterval = 30
 
     var body: some View {
         switch phase {
         case .idle:
             EmptyView()
-        case .installing(let device, _):
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                Text("Installing to \(device)…")
+        case .installing(let device, let startedAt):
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Installing to \(device)\(isWiFi ? " over Wi-Fi" : "")…")
+                }
+                if isWiFi {
+                    TimelineView(.periodic(from: startedAt, by: 5)) { context in
+                        if context.date.timeIntervalSince(startedAt) >= slowWiFiSeconds {
+                            Text("Wi-Fi installs can take several minutes. For a faster install, cancel and connect a USB cable.")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
         case .cancelling:
             HStack(spacing: 6) {
@@ -364,5 +394,23 @@ struct InstallStatusView: View {
             Label("Install cancelled", systemImage: "stop.circle")
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// Small capsule label used in device rows.
+struct Tag: View {
+    let text: String
+    let systemImage: String?
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let systemImage { Image(systemName: systemImage) }
+            Text(text)
+        }
+        .font(.caption2)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 1)
+        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+        .foregroundStyle(.secondary)
     }
 }

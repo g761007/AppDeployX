@@ -32,4 +32,16 @@ nonisolated struct Device: Identifiable, Hashable, Sendable {
     let osVersion: String
     var connection: ConnectionType = .usb
     var backend: BackendKind = .iosDeploy
+    /// False for a Wi-Fi device that devicectl can reach but has no open connection to yet.
+    var isConnected: Bool = true
+    var isPaired: Bool = true
+    /// nil when unknown (ios-deploy devices).
+    var developerModeEnabled: Bool? = nil
+    /// Whether the backend reports it can install on this device now.
+    var canInstall: Bool = true
+
+    /// Major iOS version, or nil when it can't be parsed.
+    var osMajorVersion: Int? {
+        osVersion.split(separator: ".").first.flatMap { Int($0) }
+    }
 }
