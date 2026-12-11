@@ -9,13 +9,24 @@ import SwiftUI
 
 @main
 struct AppDeployX: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
     
     var body: some Scene {
-        WindowGroup {
+        Window("AppDeployX", id: "main") {
             ContentView()
                 .environmentObject(appState)
                 .frame(minWidth: 900, minHeight: 600)
         }
+        .commands {
+            // Single-window app: no File > New Window
+            CommandGroup(replacing: .newItem) {}
+        }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        true
     }
 }

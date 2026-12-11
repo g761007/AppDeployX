@@ -1,0 +1,45 @@
+[....] Waiting up to 3 seconds for iOS device to be connected
+{
+  "Event" : "DeviceDetected",
+  "Interface" : "USB",
+  "Device" : {
+    "BuildVersion" : "22F76",
+    "modelSDK" : "iphoneos",
+    "DeviceIdentifier" : "00008101-000000000000001E",
+    "DeviceClass" : "iPhone",
+    "ProductType" : "iPhone13,1",
+    "DeviceName" : "Test {iPhone} \"mini\"",
+    "ProductVersion" : "18.5",
+    "modelArch" : "arm64e",
+    "HardwareModel" : "D52gAP",
+    "modelName" : "iPhone 12 Mini"
+  }
+}{
+  "Event" : "DeviceDetected",
+  "Interface" : "WIFI",
+  "Device" : {
+    "DeviceIdentifier" : "00008110-000000000000002E",
+    "DeviceName" : "Wireless iPhone",
+    "ProductVersion" : "26.5",
+    "modelName" : "iPhone 15"
+  }
+}
+{
+  "Event" : "DeviceDetected",
+  "Interface" : "USB",
+  "Device" : {
+    "DeviceIdentifier" : "00008120-000000000000003E",
+    "DeviceName" : "",
+    "ProductVersion" : "16.7",
+    "modelName" : "iPhone X"
+  }
+}
+{
+  "Event" : "DeviceDetected",
+  "Interface" : "USB",
+  "Device" : {
+    "DeviceIdentifier" : "00008101-000000000000001E",
+    "DeviceName" : "Duplicate",
+    "ProductVersion" : "18.5"
+  }
+}

@@ -6,429 +6,14 @@
 //
 
 import SwiftUI
-import Combine
 import UniformTypeIdentifiers
 import AppKit
 
 
-struct Device: Identifiable, Hashable {
-    let id: String      // UDID
-    let name: String
-    let osVersion: String
-}
-
-class AppState: ObservableObject {
-    @Published var devices: [Device] = []
-    @Published var selectedDevice: Device?
-    @Published var appURL: URL? {
-        didSet {
-            saveLastAppURL()
-            if let url = appURL {
-                addRecentApp(url)
-            }
-        }
-    }
-    @Published var logText: String = ""
-    @Published var isRefreshing: Bool = false
-    @Published var isInstalling: Bool = false
-    
-    // Queue & buffer for handling logs
-    private let logQueue = DispatchQueue(label: "AppDeployX.logQueue")
-    private var pendingLog: String = ""
-    private var isFlushScheduled: Bool = false
-    // Maximum log length (adjustable as needed)
-    private let maxLogLength = 20000
-    
-    // Currently running installation process
-    private var currentInstallProcess: Process?
-    
-    // Recent 5 Apps
-    @Published var recentAppURLs: [URL] = []
-
-    // UserDefaults key
-    private let lastAppPathKey = "LastAppBundlePath"
-    private let recentAppsKey  = "RecentAppBundlePaths"
-    
-    // MARK: - Init
-    init() {
-        loadRecentApps()
-        loadLastAppURL()
-    }
-    
-    private func loadLastAppURL() {
-        let defaults = UserDefaults.standard
-        guard let path = defaults.string(forKey: lastAppPathKey) else { return }
-        
-        let url = URL(fileURLWithPath: path)
-        let fm = FileManager.default
-        
-        if fm.fileExists(atPath: path), url.pathExtension == "app" {
-            self.appURL = url
-            appendLog("Loaded last selected App: \(path)")
-        } else {
-            defaults.removeObject(forKey: lastAppPathKey)
-        }
-    }
-    
-    private func saveLastAppURL() {
-        let defaults = UserDefaults.standard
-        if let url = appURL {
-            defaults.set(url.path, forKey: lastAppPathKey)
-        } else {
-            defaults.removeObject(forKey: lastAppPathKey)
-        }
-    }
-    
-    private func loadRecentApps() {
-        let defaults = UserDefaults.standard
-        guard let paths = defaults.array(forKey: recentAppsKey) as? [String] else { return }
-        
-        let fm = FileManager.default
-        let urls = paths
-            .filter { !$0.isEmpty }
-            .map { URL(fileURLWithPath: $0) }
-            .filter { $0.pathExtension == "app" && fm.fileExists(atPath: $0.path) }
-        
-        self.recentAppURLs = Array(urls.prefix(5))
-    }
-    
-    private func saveRecentApps() {
-        let defaults = UserDefaults.standard
-        let paths = recentAppURLs.map { $0.path }
-        defaults.set(paths, forKey: recentAppsKey)
-    }
-    
-    private func addRecentApp(_ url: URL) {
-        guard url.pathExtension == "app" else { return }
-        
-        // Remove existing path if present
-        recentAppURLs.removeAll { $0.path == url.path }
-        // Insert at the beginning
-        recentAppURLs.insert(url, at: 0)
-        // Keep only 5 items
-        if recentAppURLs.count > 5 {
-            recentAppURLs = Array(recentAppURLs.prefix(5))
-        }
-        saveRecentApps()
-    }
-    
-    // MARK: - Log
-    
-    func appendLog(_ text: String) {
-        logQueue.async { [weak self] in
-            guard let self = self else { return }
-            self.pendingLog += text + "\n"
-            
-            // Schedule flush if not already scheduled
-            if !self.isFlushScheduled {
-                self.isFlushScheduled = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-                    self?.flushPendingLog()
-                }
-            }
-        }
-    }
-    
-    private func flushPendingLog() {
-        logQueue.async { [weak self] in
-            guard let self = self else { return }
-            let chunk = self.pendingLog
-            self.pendingLog = ""
-            self.isFlushScheduled = false
-            
-            guard !chunk.isEmpty else { return }
-            
-            DispatchQueue.main.async {
-                // Append chunk to logText
-                self.logText.append(contentsOf: chunk)
-                
-                // Keep only the last maxLogLength characters to prevent unlimited growth
-                if self.logText.count > self.maxLogLength {
-                    let overflow = self.logText.count - self.maxLogLength
-                    let index = self.logText.index(self.logText.startIndex, offsetBy: overflow)
-                    self.logText.removeSubrange(self.logText.startIndex..<index)
-                }
-            }
-        }
-    }
-    
-    func clearLog() {
-        logQueue.async { [weak self] in
-            guard let self = self else { return }
-            self.pendingLog = ""
-            self.isFlushScheduled = false
-        }
-        DispatchQueue.main.async {
-            self.logText = ""
-        }
-    }
-    
-    // MARK: - Refresh Devices
-    
-    func refreshDevices() {
-        isRefreshing = true
-        devices.removeAll()
-        selectedDevice = nil
-        appendLog("=== Refresh devices ===")
-        
-        let process: Process
-        let pipe: Pipe
-        
-        do {
-            (process, pipe) = try makeIOSDeployProcess(["-c"])
-        } catch {
-            isRefreshing = false
-            appendLog("ERROR: Failed to create ios-deploy process - \(error.localizedDescription)")
-            return
-        }
-        
-        process.terminationHandler = { [weak self] proc in
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            let output = String(data: data, encoding: .utf8) ?? ""
-            
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.isRefreshing = false
-                self.appendLog(output)
-                self.parseDevicesFromIOSDeploy(output)
-            }
-        }
-        
-        do {
-            try process.run()
-        } catch {
-            isRefreshing = false
-            appendLog("ERROR: Failed to execute ios-deploy - \(error.localizedDescription)")
-        }
-    }
-    
-    private func parseDevicesFromIOSDeploy(_ output: String) {
-        /*
-         Example output line:
-         [....] Found 00008120-0000795A11D8C01E (D73AP, iPhone 14 Pro, iphoneos, arm64e, 18.6.2, 22G100) a.k.a. 'iPhone' connected through USB.
-         */
-        
-        let lines = output.components(separatedBy: .newlines)
-        var parsed: [Device] = []
-        
-        let pattern = #"\[.*\] Found ([0-9A-Fa-f-]+) \(([^)]*)\) a\.k\.a\. '([^']*)'"#
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else {
-            appendLog("ERROR: Failed to create ios-deploy regex")
-            return
-        }
-        
-        for line in lines {
-            let nsLine = line as NSString
-            let range = NSRange(location: 0, length: nsLine.length)
-            
-            guard let match = regex.firstMatch(in: line, options: [], range: range),
-                  match.numberOfRanges == 4 else { continue }
-            
-            let udid = nsLine.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespaces)
-            
-            let info = nsLine.substring(with: match.range(at: 2))
-            // Parentheses contain: hardware ID, model name, platform, arch, OS version, build...
-            let parts = info.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-            let modelName = parts.count >= 2 ? parts[1] : "Unknown Device"
-            let osVersion = parts.count >= 5 ? parts[4] : "unknownOS"
-            
-            // Alias name after "a.k.a." (actual device name)
-            let aliasName = nsLine.substring(with: match.range(at: 3))
-            
-            // Use alias as the primary display name
-            let displayName = aliasName.isEmpty ? modelName : aliasName
-            
-            let device = Device(id: udid, name: displayName, osVersion: osVersion)
-            parsed.append(device)
-        }
-        
-        devices = parsed
-        if let first = parsed.first {
-            selectedDevice = first
-        }
-        
-        if parsed.isEmpty {
-            appendLog("No physical devices found.")
-        } else {
-            appendLog("Found \(parsed.count) device(s).")
-        }
-    }
-    
-    private func parseDevices(from output: String) {
-        // Typical line format: iPhone 15 Pro (17.0) (00008110-0012345678901234)
-        let lines = output.components(separatedBy: .newlines)
-        
-        var parsed: [Device] = []
-        
-        let pattern = #"^(.*?) \((.*?)\) \(([0-9A-Fa-f-]{8,})\)$"#
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else {
-            appendLog("ERROR: Failed to create regex")
-            return
-        }
-        
-        for line in lines {
-            // Exclude simulators
-            if line.contains("Simulator") { continue }
-            if !(line.contains("iPhone") || line.contains("iPad") || line.contains("iPod")) {
-                continue
-            }
-            
-            let range = NSRange(location: 0, length: (line as NSString).length)
-            if let match = regex.firstMatch(in: line, options: [], range: range),
-               match.numberOfRanges == 4 {
-                let name = (line as NSString).substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespaces)
-                let os = (line as NSString).substring(with: match.range(at: 2)).trimmingCharacters(in: .whitespaces)
-                let udid = (line as NSString).substring(with: match.range(at: 3)).trimmingCharacters(in: .whitespaces)
-                
-                let device = Device(id: udid, name: name, osVersion: os)
-                parsed.append(device)
-            }
-        }
-        
-        DispatchQueue.main.async {
-            self.devices = parsed
-            if let first = parsed.first {
-                self.selectedDevice = first
-            }
-            if parsed.isEmpty {
-                self.appendLog("No physical devices found.")
-            } else {
-                self.appendLog("Found \(parsed.count) device(s).")
-            }
-        }
-    }
-    
-    private func makeIOSDeployProcess(_ arguments: [String]) throws -> (Process, Pipe) {
-        
-        let possiblePaths = [
-            "/opt/homebrew/bin/ios-deploy",   // Apple Silicon
-            "/usr/local/bin/ios-deploy"       // Intel
-        ]
-        
-        let fm = FileManager.default
-        let launchPath = possiblePaths.first(where: { fm.fileExists(atPath: $0) })
-        
-        guard let resolvedPath = launchPath else {
-            appendLog("⚠️ ios-deploy not found")
-            appendLog("Please install via Homebrew:")
-            appendLog("    brew install ios-deploy")
-            throw NSError(domain: "AppDeployX", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: "ios-deploy not found"
-            ])
-        }
-        
-        let process = Process()
-        let pipe = Pipe()
-        process.executableURL = URL(fileURLWithPath: resolvedPath)
-        process.arguments = arguments
-        process.standardOutput = pipe
-        process.standardError  = pipe
-        
-        return (process, pipe)
-    }
-    
-    // MARK: - Open Build Folder
-    
-    func openBuildFolder() {
-        let fm = FileManager.default
-        
-        if let appURL = appURL {
-            // If .app is selected, open the folder containing it
-            let folderURL = appURL.deletingLastPathComponent()
-            NSWorkspace.shared.activateFileViewerSelecting([folderURL])
-            appendLog("Opening folder containing App: \(folderURL.path)")
-        } else {
-            // If no .app selected, open Xcode DerivedData root
-            let derivedDataPath = ("~/Library/Developer/Xcode/DerivedData" as NSString).expandingTildeInPath
-            if fm.fileExists(atPath: derivedDataPath) {
-                let url = URL(fileURLWithPath: derivedDataPath, isDirectory: true)
-                NSWorkspace.shared.open(url)
-                appendLog("Opening Xcode DerivedData folder: \(derivedDataPath)")
-            } else {
-                appendLog("DerivedData folder not found: \(derivedDataPath)")
-            }
-        }
-    }
-    
-    // MARK: - Install
-    
-    func installApp() {
-        guard let appURL = appURL else {
-            appendLog("Please select an .app file first.")
-            return
-        }
-        guard let device = selectedDevice else {
-            appendLog("Please select a device first.")
-            return
-        }
-        
-        isInstalling = true
-        appendLog("=== Install to \(device.name) [\(device.id)] ===")
-        appendLog("App: \(appURL.path)")
-        
-        let (process, pipe): (Process, Pipe)
-        do {
-            (process, pipe) = try makeIOSDeployProcess([
-                "--id", device.id,
-                "--bundle", appURL.path,
-                "--no-wifi"
-            ])
-        } catch {
-            isInstalling = false
-            appendLog("ERROR: Failed to create ios-deploy process - \(error.localizedDescription)")
-            return
-        }
-        currentInstallProcess = process
-        
-        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            if data.isEmpty { return }
-            if let text = String(data: data, encoding: .utf8), !text.isEmpty {
-                self?.appendLog(text.trimmingCharacters(in: .newlines))
-            }
-        }
-        
-        process.terminationHandler = { [weak self] proc in
-            DispatchQueue.main.async {
-                self?.isInstalling = false
-                self?.currentInstallProcess = nil
-                self?.appendLog("=== Install finished, exitCode = \(proc.terminationStatus) ===")
-            }
-        }
-        
-        do {
-            try process.run()
-        } catch {
-            isInstalling = false
-            appendLog("ERROR: Failed to execute ios-deploy - \(error.localizedDescription)")
-        }
-    }
-    
-    // MARK: - Cancel Install
-    
-    func cancelInstall() {
-        guard let process = currentInstallProcess else {
-            appendLog("No installation in progress to cancel.")
-            return
-        }
-        
-        appendLog("=== Cancel install requested ===")
-        
-        if process.isRunning {
-            process.terminate()   // Send SIGTERM to ios-deploy
-        }
-        
-        // Update state first to avoid showing "installing" in UI
-        DispatchQueue.main.async {
-            self.isInstalling = false
-        }
-    }
-    
-}
-
 struct ContentView: View {
     @EnvironmentObject var state: AppState
     @State private var isTargeted = false
+    @State private var isChoosingApp = false
     private let logBottomID = "LOG_BOTTOM"
     
     var body: some View {
@@ -438,7 +23,6 @@ struct ContentView: View {
                 // Left side: device list
                 deviceListView()
                     .frame(minWidth: 250)
-                    .border(Color.gray.opacity(0.3))
                 
                 // Divider
                 Divider()
@@ -446,7 +30,6 @@ struct ContentView: View {
                 // Right side: App selection + installation
                 appInstallView()
                     .frame(minWidth: 400)
-                    .border(Color.gray.opacity(0.3))
             }
             .frame(maxHeight: .infinity)
             
@@ -482,7 +65,7 @@ struct ContentView: View {
                         Text("Refresh")
                     }
                 }
-                .disabled(state.isRefreshing)
+                .disabled(state.isRefreshing || state.isInstalling)
             }
             .padding([.top, .horizontal])
             
@@ -490,11 +73,12 @@ struct ContentView: View {
                 ForEach(state.devices) { device in
                     DeviceRow(
                         device: device,
-                        isSelected: state.selectedDevice?.id == device.id
+                        isSelected: state.selectedDeviceID == device.id
                     )
                     .contentShape(Rectangle()) // Make entire row tappable
                     .onTapGesture {
-                        state.selectedDevice = device
+                        guard !state.isInstalling else { return }
+                        state.selectedDeviceID = device.id
                     }
                 }
             }
@@ -521,8 +105,13 @@ struct ContentView: View {
                             style: StrokeStyle(lineWidth: 2, dash: [6]))
                 
                 VStack(spacing: 8) {
-                    Text("Drag & drop .app file here or select from Finder")
-                        .font(.subheadline)
+                    HStack(spacing: 8) {
+                        Text("Drop an .app here, or")
+                            .font(.subheadline)
+                        Button("Choose…") {
+                            isChoosingApp = true
+                        }
+                    }
                     
                     if let url = state.appURL {
                         // App icon
@@ -550,8 +139,14 @@ struct ContentView: View {
                 }
                 .padding()
             }
-            .onDrop(of: [UTType.fileURL], isTargeted: $isTargeted) { providers in
-                handleDrop(providers: providers)
+            .dropDestination(for: URL.self) { urls, _ in
+                handleDrop(urls)
+            } isTargeted: { isTargeted = $0 }
+            .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.applicationBundle]) { result in
+                switch result {
+                case .success(let url): state.selectApp(url, source: "chooser")
+                case .failure(let error): state.appendLog("Choose failed: \(error.localizedDescription)")
+                }
             }
             .frame(height: 140)
             
@@ -559,24 +154,38 @@ struct ContentView: View {
                 Button {
                     state.installApp()
                 } label: {
-                    HStack {
-                        if state.isInstalling {
-                            ProgressView()
-                                .scaleEffect(0.8)
-                        }
-                        Text("Install to Selected Device")
-                    }
+                    Text(state.selectedDevice.map { "Install to \($0.name)" } ?? "Install")
                 }
-                .disabled(state.isInstalling || state.appURL == nil || state.selectedDevice == nil)
-                
-                if state.isInstalling {
-                    Button("Cancel Install") {
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .disabled(state.installBlockReason != nil)
+
+                Toggle("Launch after install", isOn: $state.launchAfterInstall)
+                    .disabled(state.isInstalling || state.selectedDevice?.backend == .iosDeploy)
+                    .help(state.selectedDevice?.backend == .iosDeploy
+                          ? "Needs devicectl; not available with ios-deploy (iOS 16 and earlier)."
+                          : "Open the app on the device after a successful install.")
+
+                if case .installing = state.phase {
+                    Button("Cancel Install", role: .cancel) {
                         state.cancelInstall()
                     }
-                    .foregroundColor(.red)
+                } else if state.phase == .cancelling {
+                    Button("Cancelling…", role: .cancel) {}
+                        .disabled(true)
                 }
             }
-            
+
+            if let reason = state.installBlockReason, !state.isInstalling {
+                Text(reason)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+
+            InstallStatusView(phase: state.phase,
+                              isWiFi: state.activeInstallDevice?.connection == .wifi)
+
             // Recent Apps section
             if !state.recentAppURLs.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -622,29 +231,16 @@ struct ContentView: View {
         .padding()
     }
     
-    private func handleDrop(providers: [NSItemProvider]) -> Bool {
-        for provider in providers {
-            if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
-                    if let data = item as? Data,
-                       let url = NSURL(absoluteURLWithDataRepresentation: data, relativeTo: nil) as URL? {
-                        // Check if it's an .app file
-                        if url.pathExtension == "app" {
-                            DispatchQueue.main.async {
-                                state.appURL = url
-                                state.appendLog("Selected App: \(url.path)")
-                            }
-                        } else {
-                            DispatchQueue.main.async {
-                                state.appendLog("Dropped file is not an .app: \(url.path)")
-                            }
-                        }
-                    }
-                }
-                return true
+    /// Accepts the first dropped .app; returns false (rejecting the drop) otherwise.
+    private func handleDrop(_ urls: [URL]) -> Bool {
+        guard let url = urls.first(where: { $0.pathExtension == "app" }) else {
+            if let first = urls.first {
+                state.appendLog("Dropped file is not an .app: \(first.path)")
             }
+            return false
         }
-        return false
+        state.selectApp(url, source: "drop")
+        return true
     }
     
     // MARK: - Bottom: Log View
@@ -656,6 +252,12 @@ struct ContentView: View {
                 Text("Log")
                     .font(.headline)
                 Spacer()
+                Button {
+                    state.copyLog()
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+                .disabled(state.logText.isEmpty)
                 Button("Clear") {
                     state.clearLog()
                 }
@@ -666,6 +268,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(state.logText.isEmpty ? "No logs yet" : state.logText)
                             .font(.system(.footnote, design: .monospaced))
+                            .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 4)
                         
@@ -712,9 +315,24 @@ struct DeviceRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(device.name)
                     .font(.body)
-                Text("iOS \(device.osVersion)")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack(spacing: 6) {
+                    Text("iOS \(device.osVersion)")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Tag(text: device.connection.displayName,
+                        systemImage: device.connection == .wifi ? "wifi" : "cable.connector")
+                    Tag(text: device.backend.displayName, systemImage: nil)
+                }
+                if let warning = InstallGate.deviceBlockReason(device) {
+                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if device.connection == .wifi && !device.isConnected {
+                    Text("Connects over Wi-Fi when you install")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
                 Text(device.id)
                     .font(.caption2)
                     .foregroundColor(.secondary)
@@ -730,5 +348,89 @@ struct DeviceRow: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 1)
         )
+    }
+}
+
+/// Shows the current or last install result below the Install button.
+struct InstallStatusView: View {
+    let phase: InstallPhase
+    var isWiFi = false
+    /// After this many seconds on Wi-Fi, suggest USB.
+    private let slowWiFiSeconds: TimeInterval = 30
+
+    var body: some View {
+        switch phase {
+        case .idle:
+            EmptyView()
+        case .installing(let device, let startedAt):
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Installing to \(device)\(isWiFi ? " over Wi-Fi" : "")…")
+                }
+                if isWiFi {
+                    TimelineView(.periodic(from: startedAt, by: 5)) { context in
+                        if context.date.timeIntervalSince(startedAt) >= slowWiFiSeconds {
+                            Text("Wi-Fi installs can take several minutes. For a faster install, cancel and connect a USB cable.")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        case .cancelling:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Cancelling…")
+            }
+        case .launching(let device):
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Installed. Launching on \(device)…")
+            }
+        case .succeeded(let device, let date, let launch):
+            VStack(alignment: .leading, spacing: 2) {
+                Label("\(launch == .launched ? "Installed and launched" : "Installed") on \(device) · \(date.formatted(date: .omitted, time: .shortened))",
+                      systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                if case .failed(let error) = launch {
+                    Label("Launch failed: \(error.title)", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text(error.recovery)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        case .failed(let error, _):
+            VStack(alignment: .leading, spacing: 2) {
+                Label(error.title, systemImage: "xmark.octagon.fill")
+                    .foregroundStyle(.red)
+                Text(error.recovery)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+        case .cancelled:
+            Label("Install cancelled", systemImage: "stop.circle")
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Small capsule label used in device rows.
+struct Tag: View {
+    let text: String
+    let systemImage: String?
+
+    var body: some View {
+        HStack(spacing: 3) {
+            if let systemImage { Image(systemName: systemImage) }
+            Text(text)
+        }
+        .font(.caption2)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 1)
+        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+        .foregroundStyle(.secondary)
     }
 }

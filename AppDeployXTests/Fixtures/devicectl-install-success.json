@@ -1,0 +1,33 @@
+{
+  "info": {
+    "arguments": [
+      "devicectl",
+      "device",
+      "install",
+      "app",
+      "--device",
+      "<udid>",
+      "<path>",
+      "--json-output",
+      "<tmp>"
+    ],
+    "commandType": "devicectl.device.install.app",
+    "environment": {},
+    "jsonVersion": 5,
+    "outcome": "success",
+    "version": "651.31"
+  },
+  "result": {
+    "deviceIdentifier": "00000000-0000-0000-0000-000000000000",
+    "installedApplications": [
+      {
+        "bundleID": "com.sunfun.PhotoKitExample",
+        "databaseSequenceNumber": 42668,
+        "databaseUUID": "00000000-0000-0000-0000-000000000000",
+        "installationURL": "file:///private/var/containers/Bundle/Application/00000000-0000-0000-0000-000000000000/PhotoKitExample.app/",
+        "launchServicesIdentifier": "unknown",
+        "options": {}
+      }
+    ]
+  }
+}

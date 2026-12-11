@@ -1,58 +1,57 @@
 # AppDeployX (macOS App)
 
 [![Platform](https://img.shields.io/badge/platform-macOS-blue)]()
-[![Swift](https://img.shields.io/badge/Swift-5.9-orange?logo=swift)]()
+[![Swift](https://img.shields.io/badge/Swift-5-orange?logo=swift)]()
 [![SwiftUI](https://img.shields.io/badge/SwiftUI-ready-blue?logo=swift)]()
-[![ios-deploy](https://img.shields.io/badge/dependency-ios--deploy-lightgrey)]()
+[![devicectl](https://img.shields.io/badge/uses-xcrun%20devicectl-lightgrey)]()
 ![Architecture](https://img.shields.io/badge/Arch-Intel%20%7C%20Apple%20Silicon-green)
 [![License](https://img.shields.io/badge/License-MIT-yellow)]()
-![Status](https://img.shields.io/badge/Release-v1.0.0-brightgreen)
+![Status](https://img.shields.io/badge/Release-v1.1.0-brightgreen)
 
-AppDeployX is a fast and lightweight macOS utility that helps iOS developers quickly install `.app` bundles onto real iOS devices via USB.  
-It provides a clean graphical interface on top of `ios-deploy`, offering one-click deployment, real-time logs, device detection, and a recent-apps panel to streamline your development workflow.
+AppDeployX is a fast and lightweight macOS utility that helps iOS developers install `.app` bundles onto real iPhones and iPads over USB or Wi-Fi.  
+It puts a clean graphical interface on top of Apple's `xcrun devicectl` (with `ios-deploy` as an optional fallback), offering one-click deployment, clear results, real-time logs, device detection and a recent-apps panel.
 
 <br />
 
 ## 🚀 Key Features
 
-### ✔️ Automatic device detection
-- Lists all connected physical iOS devices via `ios-deploy -c`
-- Displays device name, OS version, and UDID  
-- Manual refresh button  
-- Clear highlighting for the selected device  
+### ✔️ Automatic device detection (USB and Wi-Fi)
+- Lists physical iOS devices with `xcrun devicectl list devices` (JSON output)
+- Shows network-paired Wi-Fi devices too; each row is tagged **USB** or **Wi-Fi**, plus the tool used (**devicectl** or **ios-deploy**)
+- Warns about devices that can't take installs (not paired, Developer Mode off)
+- Keeps your selection when you refresh; Refresh is locked while installing
 
 ---
 
-### ✔️ Drag & drop `.app` bundles
-- Drop an `.app` directly into the App Bundle area  
-- Instantly shows:
-  - App icon  
-  - App name  
-  - Full file path  
-- “Open Build Folder” button opens Xcode DerivedData to quickly locate build outputs  
+### ✔️ Clear install results
+- Prominent **Install to <device>** button (Return key), with the reason shown when it's disabled
+- Result below the button: green (installed), red (failed, with the cause and the next step), grey (cancelled)
+- Common failures are explained: device not trusted, Developer Mode off, device missing from the provisioning profile, device locked, expired profile, not enough storage, Wi-Fi unreachable or timed out
+- Optional **Launch after install** (devicectl devices)
+
+---
+
+### ✔️ Choose or drop `.app` bundles
+- Drop an `.app` into the App Bundle area, or press **Choose…**
+- Shows the app icon, name and full path
+- “Open Build Folder” opens Xcode DerivedData to locate build outputs
 
 ---
 
 ### ✔️ Real-time log viewer
-- Tail-style live log output  
-- Auto-scrolls to the bottom  
-- Background log buffering for smooth UI performance  
-- Clear log button  
-- Log auto-trimming to prevent memory overload  
+- Live output from devicectl / ios-deploy, auto-scrolls to the bottom
+- Selectable text and a **Copy** button
+- Background buffering and auto-trimming keep the UI smooth
 
 ---
 
 ### ✔️ Cancel installation anytime
-- Press **Cancel Install** to interrupt the `ios-deploy` process  
-- Uses `Process.terminate()` for safe cancellation  
-- UI stays fully responsive  
+- **Cancel Install** stops the running tool; the result shows as cancelled, not failed
 
 ---
 
 ### ✔️ Recent Apps (up to 5)
-- Automatically remembers the last five `.app` bundles you used  
-- One-click to reselect any recent app  
-- Automatically restores the most recent `.app` on next launch  
+- Remembers the last five `.app` bundles and restores the most recent one on launch
 
 ---
 
@@ -60,91 +59,131 @@ It provides a clean graphical interface on top of `ios-deploy`, offering one-cli
 
 | Component | Requirement |
 |----------|-------------|
-| macOS | 12.0 or later |
-| Xcode | Required for building `.app` bundles |
-| Homebrew | Required for installing `ios-deploy` |
-| Devices | Physical iPhone / iPad connected via USB |
+| macOS | 26.0 or later |
+| Xcode | Required: provides `xcrun devicectl` and builds the `.app` bundles you install |
+| ios-deploy | Optional: only for devices devicectl can't install on (iOS 16 and earlier) |
+| Devices | Physical iPhone / iPad, paired with this Mac, over USB or Wi-Fi, with Developer Mode on |
+
+### Wi-Fi devices
+- A device paired for network use (Xcode > Devices and Simulators > Connect via network) shows up with a **Wi-Fi** tag when it is reachable.
+- Before installing, AppDeployX opens the connection (up to 20 seconds). If the device can't be reached you get a clear message: keep it unlocked, awake and on the same network, or use a cable.
+- Wi-Fi installs are slower; after 30 seconds the app suggests using USB, and an install stops after 10 minutes.
+- `ios-deploy` is USB only: Wi-Fi devices can't be installed through it.
 
 ---
 
-## 🔧 Installing `ios-deploy`
+## ⬇️ Getting AppDeployX
 
-AppDeployX relies on the `ios-deploy` CLI tool.
+- **Release zip:** a Developer ID signed and notarized `AppDeployX-<version>.zip`. Unzip it and move `AppDeployX.app` to Applications. Check the download against the `.sha256` file next to it: `shasum -a 256 -c AppDeployX-<version>.zip.sha256`.
+- **From source:** open `AppDeployX.xcodeproj` in Xcode and run the `AppDeployX` scheme.
 
-Install via Homebrew:
+---
+
+## 🔧 Optional: `ios-deploy`
+
+devicectl handles iOS 17 and later. For older devices AppDeployX falls back to `ios-deploy` when it is installed:
 
 ```bash
 brew install ios-deploy
 ```
 
-AppDeployX automatically searches for `ios-deploy` at:
+AppDeployX looks for it at `/opt/homebrew/bin/ios-deploy` (Apple Silicon) and `/usr/local/bin/ios-deploy` (Intel).
 
-- `/opt/homebrew/bin/ios-deploy` (Apple Silicon)
-- `/usr/local/bin/ios-deploy` (Intel)
+### Forcing a backend (testing)
 
-If not found, a helpful message appears in the log panel.
+There is no UI for this; use `defaults`:
+
+```bash
+defaults write com.tw.AppDeployX ForceBackend ios-deploy   # or: devicectl
+defaults delete com.tw.AppDeployX ForceBackend             # back to automatic
+```
+
+Press **Refresh** afterwards.
 
 ---
 
 ## 🖥️ How to Use
 
-1. Launch AppDeployX — connected devices will appear automatically  
-2. Drag an `.app` bundle into the App Bundle drop zone  
-3. Press **Install to Selected Device**  
-4. View installation progress in the live log panel  
-5. Press **Cancel Install** to stop the process  
-6. Use **Recent Apps** to quickly switch between previously used bundles  
-7. Press **Open Build Folder** to open Xcode DerivedData  
+1. Launch AppDeployX — connected devices appear automatically  
+2. Drop an `.app` bundle into the App Bundle area, or press **Choose…**  
+3. Select a device and press **Install to <device>** (or Return)  
+4. Watch the result below the button and the details in the log  
+5. Press **Cancel Install** to stop  
+6. Turn on **Launch after install** to open the app when the install succeeds  
+7. Use **Recent Apps** to switch between previous bundles; **Open Build Folder** opens DerivedData  
+
+---
+
+## 🛠️ Development
+
+```bash
+# Build
+xcodebuild -project AppDeployX.xcodeproj -scheme AppDeployX -configuration Debug build
+
+# Unit tests (Swift Testing; no device needed)
+xcodebuild test -project AppDeployX.xcodeproj -scheme AppDeployX -destination 'platform=macOS'
+```
+
+### Release (signed and notarized)
+
+```bash
+DEVELOPER_ID_APPLICATION="<identity name or SHA-1>" NOTARY_PROFILE="<notarytool profile>" scripts/release.sh
+```
+
+The script archives a Release build, signs it with Developer ID and the hardened runtime, notarizes it with `notarytool`, staples the ticket, zips it with `ditto` and writes a SHA-256 file to `dist/` (gitignored). The identity and notary profile come only from environment variables. Verify a build with:
+
+```bash
+codesign --verify --deep --strict --verbose=2 AppDeployX.app
+spctl -a -vv -t exec AppDeployX.app      # expect: source=Notarized Developer ID
+xcrun stapler validate AppDeployX.app
+```
 
 ---
 
 ## 🧩 Project Structure
 
 ```
-Sources/
- ├─ AppState.swift          // Core logic, ios-deploy management, log system, recent app list
- ├─ ContentView.swift       // Main SwiftUI layout
- ├─ DeviceRow.swift         // Device list row UI
- ├─ AppDeployXApp.swift     // App entrypoint
-Assets.xcassets/
- └─ AppIcon.appiconset/     // macOS app icon
+AppDeployX/Sources/
+ ├─ AppDeployX.swift              // App entry point: single window, quits when closed
+ ├─ AppState.swift                // Refresh, install/cancel/launch, logging, persistence
+ ├─ ContentView.swift             // Main layout, DeviceRow, InstallStatusView
+ ├─ Model/                        // Device, InstallPhase (state machine), InstallGate, AppBundleInfo
+ ├─ Backend/                      // DeviceBackend, DevicectlBackend, IOSDeployBackend,
+ │                                // BackendSelector, ProcessRunner
+ └─ Errors/                       // DeployError, ErrorTranslator
+AppDeployXTests/                  // Unit tests and de-identified fixtures
+scripts/release.sh                // Signed + notarized release
 ```
 
 ---
 
 ## 🧪 Technologies
 
-- SwiftUI  
-- Process + Pipe  
-- Background log buffering  
-- ScrollViewReader auto-scroll  
-- NSWorkspace for file icons and Finder integration  
-- UserDefaults for persistence  
+- SwiftUI, Swift Testing  
+- `xcrun devicectl` JSON output, `ios-deploy -j`  
+- Process + Pipe with Task cancellation  
+- NSWorkspace, UserDefaults  
 
 ---
 
 ## 🙏 Acknowledgements
 
-Special thanks to the open-source project that made AppDeployX possible:
-
 ### **ios-deploy**  
 https://github.com/ios-control/ios-deploy  
-AppDeployX relies on `ios-deploy` for device detection and `.app` installation.  
-Huge thanks to the maintainers and contributors of the project for their continuous work and support to the iOS developer community.
+AppDeployX started on top of `ios-deploy` and still uses it as a fallback for older devices. Thanks to its maintainers and contributors.
 
 ---
 
 ## ⚠️ Notes
 
 ### Disable App Sandbox
-AppDeployX must run without sandbox restrictions because it needs to:
-- Execute external tools (`ios-deploy`)  
-- Access `.app` bundles from disk  
-- Access system paths  
-- Read app icons  
+AppDeployX must run without the sandbox because it needs to:
+- Run external tools (`xcrun devicectl`, `ios-deploy`)  
+- Read `.app` bundles from anywhere on disk  
+- Open DerivedData and read app icons  
 
 ### Not intended for Mac App Store distribution
-This is a developer tool for internal use.
+This is a developer tool, distributed as a Developer ID signed and notarized app.
 
 ---
 
@@ -157,50 +196,20 @@ AppDeployX is provided under the MIT license. See LICENSE file for details.
 # 中文介紹
 
 AppDeployX 是一款專為 iOS 開發者打造的 macOS 工具，  
-可快速將 `.app` 檔安裝到 USB 連接的 iOS 裝置上。  
-透過簡潔的 GUI 包裝 `ios-deploy`，提供一鍵部署、即時 log、裝置偵測，以及最近使用的 App 快速切換。
+可透過 USB 或 Wi‑Fi 把 `.app` 安裝到 iPhone／iPad 實機。  
+它以簡潔的 GUI 包裝 Apple 的 `xcrun devicectl`（`ios-deploy` 為選用的後備），提供一鍵安裝、清楚的結果、即時 log、裝置偵測與最近使用的 App。
 
 <br />
 
 ## 🚀 主要功能
 
-### ✔️ 自動偵測已連接的 iOS 裝置
-- 使用 `ios-deploy -c` 列出所有 USB 連結的實體裝置  
-- 顯示裝置名稱、OS 版本、UDID  
-- 支援手動刷新  
-- 清楚標示目前選取的裝置  
-
----
-
-### ✔️ 拖曳 `.app` 即可安裝
-- 將 `.app` 直接拖到 App Bundle 區域即可  
-- 自動顯示：
-  - App Icon  
-  - App 名稱  
-  - 完整路徑  
-- 內建「開啟 Build 資料夾」按鈕，用來快速開啟 Xcode DerivedData  
-
----
-
-### ✔️ 即時 Log（tail 風格）
-- Log 自動捲到底  
-- 背景佇列進行 log 緩衝，UI 不會卡頓  
-- 可按「Clear」清除  
-- Log 過長會自動裁切，以維持效能  
-
----
-
-### ✔️ 隨時中斷安裝
-- 按下 **Cancel Install** 即可中止安裝流程  
-- 使用 `Process.terminate()` 安全終止  
-- UI 保持可操作  
-
----
-
-### ✔️ 最近 5 個 App 快速列表
-- 自動記錄最近 5 個拖曳過的 `.app`  
-- 可一鍵切換回之前的版本  
-- App 重啟後會自動載入上次使用的 `.app`  
+- **自動偵測裝置（USB 與 Wi‑Fi）**：以 `xcrun devicectl` 列出實機，網路配對的 Wi‑Fi 裝置也會列出；每列標示 USB／Wi‑Fi 與使用的工具；未配對、Developer Mode 未開會直接提示；重新整理會保留選取，安裝中不能重新整理。
+- **清楚的安裝結果**：主要按鈕「Install to <裝置>」（可按 Return），停用時顯示原因；成功（綠）、失敗（紅，附原因與下一步）、取消（灰）。常見失敗會翻成說明：未信任、Developer Mode 未開、描述檔不含此裝置、裝置鎖定、描述檔過期、空間不足、Wi‑Fi 連不到或逾時。
+- **安裝後啟動**（devicectl 裝置）。
+- **拖放或按「Choose…」選 `.app`**，顯示圖示、名稱、路徑；「Open Build Folder」開啟 DerivedData。
+- **即時 Log**：可選取、可按「Copy」複製，自動捲動與裁切。
+- **隨時取消**：取消後顯示「已取消」，不會被當成失敗。
+- **最近 5 個 App**，重開後自動載入上次的 `.app`。
 
 ---
 
@@ -208,91 +217,43 @@ AppDeployX 是一款專為 iOS 開發者打造的 macOS 工具，
 
 | 項目 | 需求 |
 |------|------|
-| macOS | 12.0 以上 |
-| Xcode | 用於編譯 iOS App |
-| Homebrew | 用來安裝 `ios-deploy` |
-| iOS 裝置 | USB 連接並信任此電腦 |
+| macOS | 26.0 以上 |
+| Xcode | 必要：提供 `xcrun devicectl`，也用來編譯要安裝的 App |
+| ios-deploy | 選用：只有 devicectl 無法安裝的裝置（iOS 16 以下）才需要 |
+| iOS 裝置 | 已與此 Mac 配對、開啟 Developer Mode，USB 或 Wi‑Fi 連線 |
+
+**Wi‑Fi 裝置**：在 Xcode「Devices and Simulators」勾選透過網路連線後，裝置可連線時會以 Wi‑Fi 標籤出現。安裝前會先連線（最多 20 秒），連不到會顯示說明；Wi‑Fi 安裝較慢，30 秒後會建議改用 USB，10 分鐘後停止。`ios-deploy` 只支援 USB。
 
 ---
 
-## 🔧 安裝 `ios-deploy`
+## ⬇️ 取得方式
 
-AppDeployX 需要 `ios-deploy`。
+- **Release zip**：已用 Developer ID 簽章並經 Apple 公證的 `AppDeployX-<版本>.zip`，解壓後把 `AppDeployX.app` 移到「應用程式」。可用旁邊的 `.sha256` 檔驗證：`shasum -a 256 -c AppDeployX-<版本>.zip.sha256`。
+- **從原始碼**：用 Xcode 開啟 `AppDeployX.xcodeproj`，執行 `AppDeployX` scheme。
 
-使用 Homebrew 安裝：
+---
+
+## 🔧 選用：`ios-deploy`
 
 ```bash
 brew install ios-deploy
 ```
 
-AppDeployX 會自動搜尋以下路徑：
-
-- `/opt/homebrew/bin/ios-deploy`（Apple Silicon）
-- `/usr/local/bin/ios-deploy`（Intel）
-
-若找不到，會在 Log 區域顯示提示訊息。
+測試時可用 `defaults write com.tw.AppDeployX ForceBackend ios-deploy`（或 `devicectl`）強制使用某個工具，`defaults delete com.tw.AppDeployX ForceBackend` 恢復自動；沒有 UI。
 
 ---
 
-## 🖥️ 使用方式
+## 🛠️ 開發
 
-1. 啟動 AppDeployX，會自動顯示所有已連接裝置  
-2. 將 `.app` 檔拖曳到 App Bundle 區塊  
-3. 按下 **Install to Selected Device** 開始安裝  
-4. 可在 Log 區域查看即時輸出  
-5. 若需要可按下 **Cancel Install** 中止安裝  
-6. 可使用「最近 5 個 App」列表快速切換版本  
-7. 可使用「開啟 Build 資料夾」快速進入 DerivedData  
-
----
-
-## 🧩 專案架構
-
-```
-Sources/
- ├─ AppState.swift          // 核心邏輯、ios-deploy 呼叫、log 系統、最近 App 紀錄
- ├─ ContentView.swift       // 主要 UI
- ├─ DeviceRow.swift         // 裝置列表 UI
- ├─ AppDeployXApp.swift     // App 進入點
-Assets.xcassets/
- └─ AppIcon.appiconset/     // macOS App Icon
-```
-
----
-
-## 🧪 採用技術
-
-- SwiftUI  
-- Process + Pipe 外部指令處理  
-- 背景 log 緩衝  
-- ScrollViewReader 自動捲到底  
-- NSWorkspace 取得檔案 icon、開啟 Finder  
-- UserDefaults 儲存最近使用的 App  
-
----
-
-## 🙏 致謝
-
-特別感謝以下開源專案：
-
-### **ios-deploy**  
-https://github.com/ios-control/ios-deploy  
-AppDeployX 使用其 CLI 進行裝置偵測與 app 安裝，是本工具得以實現的核心基礎。  
-感謝所有貢獻者的持續維護與付出。
+- 單元測試：`xcodebuild test -project AppDeployX.xcodeproj -scheme AppDeployX -destination 'platform=macOS'`
+- 簽章＋公證的 release：`DEVELOPER_ID_APPLICATION=... NOTARY_PROFILE=... scripts/release.sh`，產出在 `dist/`（不進 git）。簽章身分與 notary profile 只從環境變數讀取。
 
 ---
 
 ## ⚠️ 注意事項
 
-### 必須關閉 App Sandbox
-AppDeployX 必須關閉 Sandbox 才能：
-- 執行外部工具（ios-deploy）  
-- 存取外部 `.app` 檔案  
-- 讀取 App Icon  
-- 存取系統路徑  
-
-### 不適用於 Mac App Store 上架
-此工具屬於開發者內部工具，不符合沙盒限制。
+- 必須關閉 App Sandbox：需要執行外部工具（`xcrun devicectl`、`ios-deploy`）、讀取任意位置的 `.app`、開啟 DerivedData。
+- 不上架 Mac App Store；以 Developer ID 簽章、公證後發佈。
 
 ---
 

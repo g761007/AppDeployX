@@ -1,0 +1,32 @@
+{
+  "error": {
+    "code": 1000,
+    "domain": "com.apple.dt.CoreDeviceError",
+    "userInfo": {
+      "DeviceName": {
+        "string": "NOT-A-DEVICE"
+      },
+      "NSLocalizedDescription": {
+        "string": "The specified device was not found. (Name: NOT-A-DEVICE)"
+      }
+    }
+  },
+  "errorSignature": "(com.apple.dt.CoreDeviceError 1000)",
+  "info": {
+    "arguments": [
+      "devicectl",
+      "device",
+      "info",
+      "details",
+      "--device",
+      "NOT-A-DEVICE",
+      "--json-output",
+      "out.json"
+    ],
+    "commandType": "devicectl.device.info.details",
+    "environment": {},
+    "jsonVersion": 5,
+    "outcome": "failed",
+    "version": "651.31"
+  }
+}
