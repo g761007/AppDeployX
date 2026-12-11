@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import AppKit
 
 struct ContentView: View {
     @EnvironmentObject var state: AppState
@@ -34,6 +35,10 @@ struct ContentView: View {
         .onAppear {
             // Auto-refresh devices on appear
             state.refreshDevices()
+            state.rescanBuilds()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            state.rescanBuilds()
         }
     }
 }

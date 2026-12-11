@@ -28,6 +28,8 @@ struct AppCardView: View {
 
             installControls
 
+            RecentBuildsView()
+
             recentApps
         }
     }

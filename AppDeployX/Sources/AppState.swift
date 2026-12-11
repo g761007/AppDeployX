@@ -49,6 +49,13 @@ class AppState: ObservableObject {
         get { UserDefaults.standard.dictionary(forKey: "LastTargetsByBundleID") as? [String: [String]] ?? [:] }
         set { UserDefaults.standard.set(newValue, forKey: "LastTargetsByBundleID") }
     }
+    /// The newest device builds in DerivedData (and added folders), newest first.
+    @Published var recentBuilds: [BuildCandidate] = []
+    /// Extra folders searched for builds, besides DerivedData.
+    @Published var extraBuildFolders: [String] = UserDefaults.standard.stringArray(forKey: "BuildSearchFolders") ?? [] {
+        didSet { UserDefaults.standard.set(extraBuildFolders, forKey: "BuildSearchFolders") }
+    }
+    var isBuildRescanScheduled = false
     /// The current or last batch install.
     @Published private(set) var batch: BatchRun?
     /// The last batch's app and devices, for "Install Again" (⌘R).
