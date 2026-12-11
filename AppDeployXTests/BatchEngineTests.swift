@@ -196,6 +196,47 @@ struct BatchEngineTests {
         #expect(finished.first?.succeeded == 2)
     }
 
+    @Test func retryRunsOnlyTheGivenDevicesAndKeepsTheOtherResults() async {
+        let backend = FakeBackend()
+        backend.failing = ["B"]
+        var finishCount = 0
+        let engine = engine(backend) { _ in finishCount += 1 }
+        engine.start(appURL: appURL, app: app, jobs: queued([device("A"), device("B")]), launchAfterInstall: false, maxConcurrent: 3)
+        await engine.waitUntilIdle()
+        #expect(engine.batch?.failedIDs == ["B"])
+
+        backend.failing = []
+        engine.rerun(ids: engine.batch?.failedIDs ?? [], launchAfterInstall: false, maxConcurrent: 3)
+        await engine.waitUntilIdle()
+        #expect(backend.installed == ["A", "B"])   // A was not installed again
+        #expect(outcome(engine, "A") == "installed" && outcome(engine, "B") == "installed")
+        #expect(finishCount == 2)
+    }
+
+    @Test func installAnywayRerunsASkippedDevice() async {
+        let backend = FakeBackend()
+        let engine = engine(backend)
+        engine.start(appURL: appURL, app: app,
+                     jobs: [DeviceJob(device: device("S"), state: .skipped(reason: "Needs iOS 19.0", canOverride: true))],
+                     launchAfterInstall: false, maxConcurrent: 3)
+        await engine.waitUntilIdle()
+        engine.rerun(ids: ["S"], launchAfterInstall: false, maxConcurrent: 3)
+        await engine.waitUntilIdle()
+        #expect(outcome(engine, "S") == "installed")
+    }
+
+    @Test func launchAllLaunchesOnInstalledDevices() async {
+        let backend = FakeBackend()
+        let engine = engine(backend)
+        engine.start(appURL: appURL, app: app, jobs: queued([device("A"), device("B")]), launchAfterInstall: false, maxConcurrent: 3)
+        await engine.waitUntilIdle()
+        #expect(backend.launched.isEmpty)
+        engine.launch(ids: engine.batch?.launchableIDs ?? [])
+        await engine.waitUntilIdle()
+        #expect(Set(backend.launched) == ["A", "B"])
+        #expect(outcome(engine, "A") == "launched" && outcome(engine, "B") == "launched")
+    }
+
     @Test func anotherBatchCannotStartWhileOneIsRunning() async {
         let backend = FakeBackend()
         backend.delays = ["A": .milliseconds(200)]

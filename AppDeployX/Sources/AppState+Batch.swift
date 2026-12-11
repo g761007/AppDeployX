@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import AppKit
 
 extension AppState {
     /// Hidden setting: `defaults write com.tw.AppDeployX MaxConcurrentInstalls <n>`.
@@ -48,6 +49,35 @@ extension AppState {
         guard isInstalling else { return }
         appendLog("=== Cancel all requested ===")
         engine.cancelAll()
+    }
+
+    /// Installs again to some devices of the last batch (a failed row, or "Retry Failed").
+    func retry(_ ids: [String]) {
+        guard !ids.isEmpty, let batch, !batch.isBusy else { return }
+        appendLog("=== Retry: \(ids.count) device(s) ===")
+        engine.rerun(ids: ids, launchAfterInstall: launchAfterInstall, maxConcurrent: maxConcurrentInstalls)
+    }
+
+    func retryFailed() {
+        retry(batch?.failedIDs ?? [])
+    }
+
+    /// Installs to a device that preflight skipped, ignoring the check from now on for this app.
+    func installAnyway(_ deviceID: String) {
+        preflightOverrides.insert(deviceID)
+        retry([deviceID])
+    }
+
+    func launchAll() {
+        guard let ids = batch?.launchableIDs, !ids.isEmpty else { return }
+        appendLog("=== Launch on \(ids.count) device(s) ===")
+        engine.launch(ids: ids)
+    }
+
+    func copySummary() {
+        guard let batch else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(batch.summaryText(now: Date()), forType: .string)
     }
 
     func batchFinished(_ batch: BatchRun) {
