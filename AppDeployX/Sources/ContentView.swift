@@ -67,7 +67,7 @@ struct ContentView: View {
                         Text("Refresh")
                     }
                 }
-                .disabled(state.isRefreshing)
+                .disabled(state.isRefreshing || state.isInstalling)
             }
             .padding([.top, .horizontal])
             
@@ -75,11 +75,12 @@ struct ContentView: View {
                 ForEach(state.devices) { device in
                     DeviceRow(
                         device: device,
-                        isSelected: state.selectedDevice?.id == device.id
+                        isSelected: state.selectedDeviceID == device.id
                     )
                     .contentShape(Rectangle()) // Make entire row tappable
                     .onTapGesture {
-                        state.selectedDevice = device
+                        guard !state.isInstalling else { return }
+                        state.selectedDeviceID = device.id
                     }
                 }
             }

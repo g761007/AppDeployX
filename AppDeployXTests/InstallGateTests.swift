@@ -19,3 +19,21 @@ struct InstallGateTests {
         #expect(InstallGate.blockReason(device: nil, appURL: nil, isBusy: true) == "An install is in progress.")
     }
 }
+
+struct SelectionTests {
+    let a = Device(id: "A", name: "iPhone A", osVersion: "18.5")
+    let b = Device(id: "B", name: "iPhone B", osVersion: "26.5")
+
+    @Test func keepsThePreviousSelectionWhenStillConnected() {
+        #expect(InstallGate.nextSelection(previousID: "B", devices: [a, b]) == "B")
+    }
+
+    @Test func picksTheFirstDeviceWhenThePreviousOneIsGone() {
+        #expect(InstallGate.nextSelection(previousID: "gone", devices: [a, b]) == "A")
+        #expect(InstallGate.nextSelection(previousID: nil, devices: [b, a]) == "B")
+    }
+
+    @Test func noDevicesMeansNoSelection() {
+        #expect(InstallGate.nextSelection(previousID: "A", devices: []) == nil)
+    }
+}

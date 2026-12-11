@@ -11,7 +11,8 @@ import AppKit
 
 class AppState: ObservableObject {
     @Published var devices: [Device] = []
-    @Published var selectedDevice: Device?
+    @Published var selectedDeviceID: String?
+    var selectedDevice: Device? { devices.first { $0.id == selectedDeviceID } }
     @Published var appURL: URL? {
         didSet {
             saveLastAppURL()
@@ -187,9 +188,8 @@ class AppState: ObservableObject {
     }
 
     func refreshDevices() {
+        guard !isRefreshing, !phase.isBusy else { return }
         isRefreshing = true
-        devices.removeAll()
-        selectedDevice = nil
         appendLog("=== Refresh devices ===")
 
         let backend = iosDeploy
@@ -197,8 +197,8 @@ class AppState: ObservableObject {
             defer { isRefreshing = false }
             do {
                 let parsed = try await backend.listDevices(log: logSink)
+                selectedDeviceID = InstallGate.nextSelection(previousID: selectedDeviceID, devices: parsed)
                 devices = parsed
-                selectedDevice = parsed.first
                 if parsed.isEmpty {
                     appendLog("No physical devices found.")
                 } else {

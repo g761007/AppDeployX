@@ -14,4 +14,10 @@ nonisolated enum InstallGate {
         if appURL == nil { return "Choose an .app first." }
         return nil
     }
+
+    /// Keeps the previous selection when that device is still listed, otherwise picks the first one.
+    static func nextSelection(previousID: String?, devices: [Device]) -> String? {
+        if let previousID, devices.contains(where: { $0.id == previousID }) { return previousID }
+        return devices.first?.id
+    }
 }
