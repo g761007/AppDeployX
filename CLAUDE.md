@@ -4,37 +4,47 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-AppDeployX is a macOS SwiftUI utility that installs `.app` bundles onto USB-connected physical iOS devices by wrapping the `ios-deploy` CLI (`brew install ios-deploy`). Single Xcode target, no external Swift packages, no test target.
+AppDeployX is a macOS SwiftUI utility that installs `.app` bundles onto physical iOS devices over USB or Wi-Fi. It drives Apple's `xcrun devicectl` (primary, ships with Xcode) and falls back to `ios-deploy` (optional, `brew install ios-deploy`, USB only) for devices devicectl can't install on. One app target, one unit test target (`AppDeployXTests`, Swift Testing), no external Swift packages.
 
-## Build & Run
+## Build & Test
 
 ```bash
 # Debug build
 xcodebuild -project AppDeployX.xcodeproj -scheme AppDeployX -configuration Debug build
 
-# Release build
-xcodebuild -project AppDeployX.xcodeproj -scheme AppDeployX -configuration Release build
+# Unit tests (no device needed; all tool output comes from fixtures)
+xcodebuild test -project AppDeployX.xcodeproj -scheme AppDeployX -destination 'platform=macOS'
+
+# Signed + notarized release zip into dist/ (identity and profile only via env vars)
+DEVELOPER_ID_APPLICATION=... NOTARY_PROFILE=... scripts/release.sh
 ```
 
-There are no tests or lint configuration. Verifying device listing/installation requires a real iPhone/iPad connected via USB and `ios-deploy` installed.
+The shared scheme is committed (`xcshareddata/xcschemes/AppDeployX.xcscheme`). There is no lint configuration. Verifying real installs needs a paired iPhone/iPad; never put device UDIDs in commits or fixtures (fixtures are de-identified).
 
 ## Project settings that matter
 
-- `ENABLE_APP_SANDBOX = NO` is required: the app spawns `ios-deploy`, reads arbitrary `.app` bundles, and opens DerivedData. Do not enable the sandbox.
-- `MACOSX_DEPLOYMENT_TARGET = 26.0` in the pbxproj.
-- The `AppDeployX/` folder is a `PBXFileSystemSynchronizedRootGroup`: new Swift files dropped into `AppDeployX/Sources/` are picked up automatically without editing `project.pbxproj`.
+- `ENABLE_APP_SANDBOX = NO` is required: the app spawns `xcrun devicectl` and `ios-deploy`, reads arbitrary `.app` bundles, and opens DerivedData. Do not enable the sandbox. Hardened runtime is on; no entitlements are needed for spawning child processes.
+- `MACOSX_DEPLOYMENT_TARGET = 26.0`, `SWIFT_VERSION = 5.0`, `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` (mark pure types `nonisolated` so tests and background work can use them).
+- `AppDeployX/` and `AppDeployXTests/` are `PBXFileSystemSynchronizedRootGroup`s: new files are picked up without editing `project.pbxproj`. Files in `AppDeployXTests/Fixtures/` are bundled as test resources (load them with `Fixture`).
+- Version: `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` in the pbxproj (1.1.0 / 2).
 
 ## Architecture
 
-Nearly all code lives in `AppDeployX/Sources/ContentView.swift`, despite the name. It contains:
+`AppDeployX/Sources/`:
 
-- `Device` — model (`id` is the UDID passed to `ios-deploy --id`).
-- `AppState` (`ObservableObject`) — all logic: device refresh, install/cancel, log buffering, persistence. Created as a `@StateObject` in `AppDeployX.swift` and injected via `.environmentObject`.
-- `ContentView` and `DeviceRow` — UI only; they call into `AppState`.
+- `AppDeployX.swift` — single `Window` scene (no File > New Window); `AppDelegate` quits when the last window closes.
+- `AppState.swift` (`ObservableObject`, main actor) — refresh, install/cancel/launch, log buffering, persistence. Created as a `@StateObject` and injected via `.environmentObject`.
+- `ContentView.swift` — UI only: `ContentView`, `DeviceRow`, `InstallStatusView`, `Tag`.
+- `Model/` — `Device` (`id` is the UDID; `connection` USB/Wi-Fi; `backend`), `InstallPhase` (pure reducer), `InstallGate` (disabled reasons, selection keeping), `AppBundleInfo` (bundle id from the iOS app's root `Info.plist`).
+- `Backend/` — `DeviceBackend` protocol; `DevicectlBackend`; `IOSDeployBackend`; `BackendSelector` (pure); `ProcessRunner`.
+- `Errors/` — `DeployError` (kind, title, recovery, raw) and `ErrorTranslator` (rules tagged verified / binary / GUESSED).
 
-Key flows inside `AppState`:
+Key flows:
 
-- **ios-deploy invocation** — every call goes through `makeIOSDeployProcess(_:)`, which resolves the binary from a hard-coded list (`/opt/homebrew/bin/ios-deploy`, `/usr/local/bin/ios-deploy`) and wires stdout/stderr to a `Pipe`. Device listing runs `-c`; install runs `--id <udid> --bundle <path>`. Cancellation calls `terminate()` on the stored `currentInstallProcess`.
-- **Device parsing** — `refreshDevices()` uses `parseDevicesFromIOSDeploy(_:)`, which splits `ios-deploy -c` output lines by position. A second parser, `parseDevices(from:)`, exists but is not the active path.
-- **Logging** — `appendLog` writes into a pending buffer on a private serial `logQueue`; a 0.1s-delayed flush moves it to the `@Published logText` on the main thread, which is trimmed to `maxLogLength` (20,000 chars). Process output should go through `appendLog`, not mutate `logText` directly, to keep the UI responsive.
-- **Persistence** — `UserDefaults` stores the last selected app URL (restored on launch via the `appURL` didSet/load) and up to 5 recent app URLs.
+- **Processes** — every tool call goes through `ProcessRunner.run`, which streams output and terminates the process when the calling `Task` is cancelled. Cancel = `installTask.cancel()`.
+- **devicectl** — always `--json-output <temp file>`; never parse its terminal text. Only the non-deprecated `properties` object is read. Listed: physical iOS devices that are `connected` (wired or `localNetwork`) or `disconnected` + `localNetwork` with the `connectdevice` capability (Wi-Fi on demand). On-demand Wi-Fi devices get a `device info details --timeout 20` pre-connect that must report the `installapp` capability; Wi-Fi installs use `--timeout 600`. devicectl's minimum `--timeout` is 5.
+- **ios-deploy** — `-c -j -t 3` (concatenated JSON objects, USB only) and `--id <udid> --bundle <path> --no-wifi`. No launch support.
+- **Backend choice** — `BackendSelector.merge`: devicectl when it can install and iOS ≥ 17; otherwise ios-deploy if it sees the device; ios-deploy-only devices are added; output is sorted USB first. Hidden override: `defaults write com.tw.AppDeployX ForceBackend ios-deploy|devicectl` (Wi-Fi devices stay listed but blocked under ios-deploy).
+- **State** — `InstallPhase.reduce` drives the UI; once the user cancels (`didCancel`), the end state is always `.cancelled`. A launch failure keeps the install `.succeeded` with `launch: .failed`.
+- **Logging** — `appendLog` buffers on a private serial `logQueue`; a 0.1 s delayed flush moves text to `@Published logText` (trimmed to 20,000 chars). Background code logs through `AppState.logSink`, never by mutating `logText`.
+- **Persistence** — `UserDefaults`: last app URL, up to 5 recent apps, `LaunchAfterInstall`, optional `ForceBackend`.
