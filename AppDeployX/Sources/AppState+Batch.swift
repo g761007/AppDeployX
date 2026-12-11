@@ -5,6 +5,7 @@
 
 import Foundation
 import AppKit
+import UserNotifications
 
 extension AppState {
     /// Hidden setting: `defaults write com.tw.AppDeployX MaxConcurrentInstalls <n>`.
@@ -110,5 +111,17 @@ extension AppState {
     func batchFinished(_ batch: BatchRun) {
         let s = batch.summary
         appendLog("=== Batch finished: \(s.succeeded) installed, \(s.failed) failed, \(s.skipped) skipped, \(s.cancelled) cancelled ===")
+        // Only when the user is in another app; the window shows the result otherwise.
+        guard !NSApp.isActive else { return }
+        NSApp.dockTile.badgeLabel = batch.dockBadge
+        let (title, body) = batch.notificationText
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        }
     }
 }

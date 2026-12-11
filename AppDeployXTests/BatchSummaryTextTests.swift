@@ -59,4 +59,16 @@ struct BatchSummaryTextTests {
         #expect(!text.contains("UDID"))
         #expect(!text.contains("raw"))
     }
+
+    @Test func notificationNamesFailuresOnceAndBadgeCountsThem() {
+        let text = finished.notificationText
+        #expect(text.title == "Demo: failed on 1 of 4 device(s)")
+        #expect(text.body == "Device is locked: Phone B")
+        #expect(finished.dockBadge == "1")
+
+        let ok = batch([job("A", .active(.succeeded(device: "Phone A", at: t0.addingTimeInterval(3), launch: .notRequested)))])
+        #expect(ok.notificationText.title == "Demo: installed on 1 of 1 device(s)")
+        #expect(ok.notificationText.body == "1/1 installed · 0:03")
+        #expect(ok.dockBadge == nil)
+    }
 }

@@ -42,6 +42,7 @@ struct ContentView: View {
             state.watchBuildFolders()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            NSApp.dockTile.badgeLabel = nil
             state.rescanBuilds()
         }
     }

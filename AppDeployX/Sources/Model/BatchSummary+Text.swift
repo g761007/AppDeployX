@@ -57,6 +57,31 @@ extension BatchRun {
     }
 }
 
+extension BatchRun {
+    /// Title and body for the "batch finished" notification.
+    var notificationText: (title: String, body: String) {
+        let s = summary
+        let attempted = s.total - s.skipped
+        let appName = app?.displayName ?? appURL.deletingPathExtension().lastPathComponent
+        let title: String
+        if s.failed > 0 {
+            title = "\(appName): failed on \(s.failed) of \(attempted) device(s)"
+        } else {
+            title = "\(appName): installed on \(s.succeeded) of \(attempted) device(s)"
+        }
+        let body = s.mergedErrors.isEmpty
+            ? headline(now: finishedAt ?? startedAt)
+            : s.mergedErrors.map { "\($0.error.title): \($0.deviceNames.joined(separator: ", "))" }.joined(separator: "\n")
+        return (title, body)
+    }
+
+    /// Dock badge: the number of failed devices, or nil when none failed.
+    var dockBadge: String? {
+        let failed = summary.failed
+        return failed > 0 ? String(failed) : nil
+    }
+}
+
 extension DeviceJob {
     var symbol: String {
         switch state {
