@@ -19,6 +19,9 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
+                        if let build = state.newBuildBanner {
+                            NewBuildBanner(build: build)
+                        }
                         AppCardView()
                         if let batch = state.batch {
                             Divider()
@@ -36,6 +39,7 @@ struct ContentView: View {
             // Auto-refresh devices on appear
             state.refreshDevices()
             state.rescanBuilds()
+            state.watchBuildFolders()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             state.rescanBuilds()

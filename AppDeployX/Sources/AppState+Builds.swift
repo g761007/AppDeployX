@@ -30,6 +30,24 @@ extension AppState {
         }
     }
 
+    /// Watches the search folders so a finished Xcode build shows up without a manual rescan.
+    func watchBuildFolders() {
+        buildWatcher.start(paths: buildSearchRoots.map(\.path))
+    }
+
+    func ignoreNewBuild(_ build: BuildCandidate) {
+        ignoredBuildKeys.insert(NewBuildRule.key(build))
+    }
+
+    /// From the banner, after the user clicks: chooses the new build and installs it to the
+    /// last batch's devices.
+    func installNewBuildToLastBatch(_ build: BuildCandidate) {
+        guard let lastBatch, !isInstalling else { return }
+        selectBuild(build)
+        checkedDeviceIDs = Set(lastBatch.deviceIDs)
+        installBatch()
+    }
+
     func selectBuild(_ build: BuildCandidate) {
         selectApp(build.appURL, source: "recent build")
     }

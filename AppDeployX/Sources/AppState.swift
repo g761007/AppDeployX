@@ -53,9 +53,19 @@ class AppState: ObservableObject {
     @Published var recentBuilds: [BuildCandidate] = []
     /// Extra folders searched for builds, besides DerivedData.
     @Published var extraBuildFolders: [String] = UserDefaults.standard.stringArray(forKey: "BuildSearchFolders") ?? [] {
-        didSet { UserDefaults.standard.set(extraBuildFolders, forKey: "BuildSearchFolders") }
+        didSet {
+            UserDefaults.standard.set(extraBuildFolders, forKey: "BuildSearchFolders")
+            watchBuildFolders()
+        }
     }
     var isBuildRescanScheduled = false
+    /// New builds the user chose to ignore (until the app is built again).
+    @Published var ignoredBuildKeys: Set<String> = []
+    /// A newer build of the chosen app, offered in a banner. Never installed automatically.
+    var newBuildBanner: BuildCandidate? {
+        NewBuildRule.banner(builds: recentBuilds, selected: appInfo, ignored: ignoredBuildKeys)
+    }
+    lazy var buildWatcher = BuildWatcher { [weak self] in self?.rescanBuilds() }
     /// The current or last batch install.
     @Published private(set) var batch: BatchRun?
     /// The last batch's app and devices, for "Install Again" (⌘R).
