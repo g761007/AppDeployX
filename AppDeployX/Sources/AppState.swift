@@ -24,6 +24,9 @@ class AppState: ObservableObject {
     @Published var isRefreshing: Bool = false
     @Published private(set) var phase: InstallPhase = .idle
     var isInstalling: Bool { phase.isBusy }
+    var installBlockReason: String? {
+        InstallGate.blockReason(device: selectedDevice, appURL: appURL, isBusy: phase.isBusy)
+    }
     
     // Queue & buffer for handling logs
     private let logQueue = DispatchQueue(label: "AppDeployX.logQueue")
@@ -147,6 +150,20 @@ class AppState: ObservableObject {
         }
     }
     
+    func copyLog() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(logText, forType: .string)
+    }
+
+    func selectApp(_ url: URL, source: String) {
+        guard url.pathExtension == "app" else {
+            appendLog("Not an .app bundle: \(url.path)")
+            return
+        }
+        appURL = url
+        appendLog("Selected App (\(source)): \(url.path)")
+    }
+
     func clearLog() {
         logQueue.async { [weak self] in
             guard let self = self else { return }

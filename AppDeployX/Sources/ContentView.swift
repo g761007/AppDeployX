@@ -13,6 +13,7 @@ import AppKit
 struct ContentView: View {
     @EnvironmentObject var state: AppState
     @State private var isTargeted = false
+    @State private var isChoosingApp = false
     private let logBottomID = "LOG_BOTTOM"
     
     var body: some View {
@@ -105,8 +106,13 @@ struct ContentView: View {
                             style: StrokeStyle(lineWidth: 2, dash: [6]))
                 
                 VStack(spacing: 8) {
-                    Text("Drag & drop .app file here or select from Finder")
-                        .font(.subheadline)
+                    HStack(spacing: 8) {
+                        Text("Drop an .app here, or")
+                            .font(.subheadline)
+                        Button("Choose…") {
+                            isChoosingApp = true
+                        }
+                    }
                     
                     if let url = state.appURL {
                         // App icon
@@ -134,8 +140,14 @@ struct ContentView: View {
                 }
                 .padding()
             }
-            .onDrop(of: [UTType.fileURL], isTargeted: $isTargeted) { providers in
-                handleDrop(providers: providers)
+            .dropDestination(for: URL.self) { urls, _ in
+                handleDrop(urls)
+            } isTargeted: { isTargeted = $0 }
+            .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.applicationBundle]) { result in
+                switch result {
+                case .success(let url): state.selectApp(url, source: "chooser")
+                case .failure(let error): state.appendLog("Choose failed: \(error.localizedDescription)")
+                }
             }
             .frame(height: 140)
             
@@ -143,9 +155,12 @@ struct ContentView: View {
                 Button {
                     state.installApp()
                 } label: {
-                    Text("Install to Selected Device")
+                    Text(state.selectedDevice.map { "Install to \($0.name)" } ?? "Install")
                 }
-                .disabled(state.isInstalling || state.appURL == nil || state.selectedDevice == nil)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .disabled(state.installBlockReason != nil)
 
                 if state.isInstalling {
                     Button(state.phase == .cancelling ? "Cancelling…" : "Cancel Install", role: .cancel) {
@@ -153,6 +168,12 @@ struct ContentView: View {
                     }
                     .disabled(state.phase == .cancelling)
                 }
+            }
+
+            if let reason = state.installBlockReason, !state.isInstalling {
+                Text(reason)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
 
             InstallStatusView(phase: state.phase)
@@ -202,29 +223,16 @@ struct ContentView: View {
         .padding()
     }
     
-    private func handleDrop(providers: [NSItemProvider]) -> Bool {
-        for provider in providers {
-            if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-                provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, error in
-                    if let data = item as? Data,
-                       let url = NSURL(absoluteURLWithDataRepresentation: data, relativeTo: nil) as URL? {
-                        // Check if it's an .app file
-                        if url.pathExtension == "app" {
-                            DispatchQueue.main.async {
-                                state.appURL = url
-                                state.appendLog("Selected App: \(url.path)")
-                            }
-                        } else {
-                            DispatchQueue.main.async {
-                                state.appendLog("Dropped file is not an .app: \(url.path)")
-                            }
-                        }
-                    }
-                }
-                return true
+    /// Accepts the first dropped .app; returns false (rejecting the drop) otherwise.
+    private func handleDrop(_ urls: [URL]) -> Bool {
+        guard let url = urls.first(where: { $0.pathExtension == "app" }) else {
+            if let first = urls.first {
+                state.appendLog("Dropped file is not an .app: \(first.path)")
             }
+            return false
         }
-        return false
+        state.selectApp(url, source: "drop")
+        return true
     }
     
     // MARK: - Bottom: Log View
@@ -236,6 +244,12 @@ struct ContentView: View {
                 Text("Log")
                     .font(.headline)
                 Spacer()
+                Button {
+                    state.copyLog()
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+                .disabled(state.logText.isEmpty)
                 Button("Clear") {
                     state.clearLog()
                 }
@@ -246,6 +260,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(state.logText.isEmpty ? "No logs yet" : state.logText)
                             .font(.system(.footnote, design: .monospaced))
+                            .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 4)
                         
