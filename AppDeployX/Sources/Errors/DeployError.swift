@@ -8,8 +8,16 @@ import Foundation
 /// A failure shown to the user: a short title, what to do next, and the raw tool output.
 nonisolated struct DeployError: Error, Equatable, Sendable {
     enum Kind: Sendable, Equatable {
-        case toolMissing
+        case notPaired
+        case developerModeOff
+        case deviceNotInProfile
+        case deviceLocked
+        case profileExpired
+        case insufficientSpace
+        case deviceNotFound
         case wifiUnreachable
+        case wifiTimeout
+        case toolMissing
         case unknown
     }
 

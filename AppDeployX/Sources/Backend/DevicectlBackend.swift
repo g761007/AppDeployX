@@ -62,12 +62,8 @@ nonisolated struct DevicectlBackend: DeviceBackend {
             return
         }
         let info = json.flatMap(Self.errorInfo)
-        throw DeployError(
-            kind: .wifiUnreachable,
-            title: "Can't reach \(device.name) over Wi-Fi",
-            recovery: "Make sure the device is unlocked, awake and on the same network as this Mac, or connect it with a USB cable, then refresh.",
-            raw: info?.summary ?? String(result.output.suffix(2000))
-        )
+        throw ErrorTranslator.make(.wifiUnreachable, device: device,
+                                   raw: info?.summary ?? String(result.output.suffix(2000)))
     }
 
     // MARK: - Running
@@ -206,8 +202,7 @@ nonisolated struct DevicectlBackend: DeviceBackend {
     }
 
     static func failure(from info: ErrorInfo?, result: ProcessResult, device: Device? = nil) -> DeployError {
-        let raw = info?.summary ?? String(result.output.suffix(4000))
-        let title = info?.chain.first?.messages.first ?? "devicectl failed (exit code \(result.status))"
-        return DeployError(kind: .unknown, title: title, recovery: "See the log for details.", raw: raw)
+        ErrorTranslator.translate(devicectl: info, output: info == nil ? result.output : "", device: device,
+                                  fallbackTitle: "devicectl failed (exit code \(result.status))")
     }
 }

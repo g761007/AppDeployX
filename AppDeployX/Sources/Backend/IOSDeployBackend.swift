@@ -31,12 +31,7 @@ nonisolated struct IOSDeployBackend: DeviceBackend {
         let result = try await run(["--id", device.id, "--bundle", appURL.path, "--no-wifi"], log: log)
         log("ios-deploy finished, exit code = \(result.status)")
         guard result.succeeded else {
-            throw DeployError(
-                kind: .unknown,
-                title: "Install failed (ios-deploy exit code \(result.status))",
-                recovery: "See the log for details.",
-                raw: String(result.output.suffix(4000))
-            )
+            throw ErrorTranslator.translate(iosDeployOutput: result.output, exitStatus: result.status, device: device)
         }
     }
 
@@ -45,7 +40,7 @@ nonisolated struct IOSDeployBackend: DeviceBackend {
             throw DeployError(
                 kind: .toolMissing,
                 title: "ios-deploy not found",
-                recovery: "Install it with: brew install ios-deploy",
+                recovery: "Install it with: brew install ios-deploy (only needed for devices devicectl can't install on).",
                 raw: "Searched: \(Self.searchPaths.joined(separator: ", "))"
             )
         }
