@@ -1,0 +1,269 @@
+//
+//  AppState.swift
+//  AppDeployX
+//
+//  Created by Daniel Hsieh on 2025/11/19.
+//
+
+import SwiftUI
+import Combine
+import AppKit
+
+class AppState: ObservableObject {
+    @Published var devices: [Device] = []
+    @Published var selectedDevice: Device?
+    @Published var appURL: URL? {
+        didSet {
+            saveLastAppURL()
+            if let url = appURL {
+                addRecentApp(url)
+            }
+        }
+    }
+    @Published var logText: String = ""
+    @Published var isRefreshing: Bool = false
+    @Published var isInstalling: Bool = false
+    
+    // Queue & buffer for handling logs
+    private let logQueue = DispatchQueue(label: "AppDeployX.logQueue")
+    private var pendingLog: String = ""
+    private var isFlushScheduled: Bool = false
+    // Maximum log length (adjustable as needed)
+    private let maxLogLength = 20000
+    
+    // Currently running installation
+    private var installTask: Task<Void, Never>?
+    
+    // Recent 5 Apps
+    @Published var recentAppURLs: [URL] = []
+
+    // UserDefaults key
+    private let lastAppPathKey = "LastAppBundlePath"
+    private let recentAppsKey  = "RecentAppBundlePaths"
+    
+    // MARK: - Init
+    init() {
+        loadRecentApps()
+        loadLastAppURL()
+    }
+    
+    private func loadLastAppURL() {
+        let defaults = UserDefaults.standard
+        guard let path = defaults.string(forKey: lastAppPathKey) else { return }
+        
+        let url = URL(fileURLWithPath: path)
+        let fm = FileManager.default
+        
+        if fm.fileExists(atPath: path), url.pathExtension == "app" {
+            self.appURL = url
+            appendLog("Loaded last selected App: \(path)")
+        } else {
+            defaults.removeObject(forKey: lastAppPathKey)
+        }
+    }
+    
+    private func saveLastAppURL() {
+        let defaults = UserDefaults.standard
+        if let url = appURL {
+            defaults.set(url.path, forKey: lastAppPathKey)
+        } else {
+            defaults.removeObject(forKey: lastAppPathKey)
+        }
+    }
+    
+    private func loadRecentApps() {
+        let defaults = UserDefaults.standard
+        guard let paths = defaults.array(forKey: recentAppsKey) as? [String] else { return }
+        
+        let fm = FileManager.default
+        let urls = paths
+            .filter { !$0.isEmpty }
+            .map { URL(fileURLWithPath: $0) }
+            .filter { $0.pathExtension == "app" && fm.fileExists(atPath: $0.path) }
+        
+        self.recentAppURLs = Array(urls.prefix(5))
+    }
+    
+    private func saveRecentApps() {
+        let defaults = UserDefaults.standard
+        let paths = recentAppURLs.map { $0.path }
+        defaults.set(paths, forKey: recentAppsKey)
+    }
+    
+    private func addRecentApp(_ url: URL) {
+        guard url.pathExtension == "app" else { return }
+        
+        // Remove existing path if present
+        recentAppURLs.removeAll { $0.path == url.path }
+        // Insert at the beginning
+        recentAppURLs.insert(url, at: 0)
+        // Keep only 5 items
+        if recentAppURLs.count > 5 {
+            recentAppURLs = Array(recentAppURLs.prefix(5))
+        }
+        saveRecentApps()
+    }
+    
+    // MARK: - Log
+    
+    func appendLog(_ text: String) {
+        logQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.pendingLog += text + "\n"
+            
+            // Schedule flush if not already scheduled
+            if !self.isFlushScheduled {
+                self.isFlushScheduled = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                    self?.flushPendingLog()
+                }
+            }
+        }
+    }
+    
+    private func flushPendingLog() {
+        logQueue.async { [weak self] in
+            guard let self = self else { return }
+            let chunk = self.pendingLog
+            self.pendingLog = ""
+            self.isFlushScheduled = false
+            
+            guard !chunk.isEmpty else { return }
+            
+            DispatchQueue.main.async {
+                // Append chunk to logText
+                self.logText.append(contentsOf: chunk)
+                
+                // Keep only the last maxLogLength characters to prevent unlimited growth
+                if self.logText.count > self.maxLogLength {
+                    let overflow = self.logText.count - self.maxLogLength
+                    let index = self.logText.index(self.logText.startIndex, offsetBy: overflow)
+                    self.logText.removeSubrange(self.logText.startIndex..<index)
+                }
+            }
+        }
+    }
+    
+    func clearLog() {
+        logQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.pendingLog = ""
+            self.isFlushScheduled = false
+        }
+        DispatchQueue.main.async {
+            self.logText = ""
+        }
+    }
+    
+    // MARK: - Refresh Devices
+
+    private let iosDeploy = IOSDeployBackend()
+
+    /// Log callback safe to call from any thread.
+    private var logSink: LogSink {
+        { @Sendable [weak self] text in
+            DispatchQueue.main.async { self?.appendLog(text) }
+        }
+    }
+
+    func refreshDevices() {
+        isRefreshing = true
+        devices.removeAll()
+        selectedDevice = nil
+        appendLog("=== Refresh devices ===")
+
+        let backend = iosDeploy
+        Task {
+            defer { isRefreshing = false }
+            do {
+                let parsed = try await backend.listDevices(log: logSink)
+                devices = parsed
+                selectedDevice = parsed.first
+                if parsed.isEmpty {
+                    appendLog("No physical devices found.")
+                } else {
+                    appendLog("Found \(parsed.count) device(s).")
+                }
+            } catch {
+                logFailure(error)
+            }
+        }
+    }
+
+    private func logFailure(_ error: Error) {
+        if let error = error as? DeployError {
+            appendLog("ERROR: \(error.title)")
+            appendLog(error.recovery)
+            if !error.raw.isEmpty { appendLog(error.raw) }
+        } else {
+            appendLog("ERROR: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Open Build Folder
+    
+    func openBuildFolder() {
+        let fm = FileManager.default
+        
+        if let appURL = appURL {
+            // If .app is selected, open the folder containing it
+            let folderURL = appURL.deletingLastPathComponent()
+            NSWorkspace.shared.activateFileViewerSelecting([folderURL])
+            appendLog("Opening folder containing App: \(folderURL.path)")
+        } else {
+            // If no .app selected, open Xcode DerivedData root
+            let derivedDataPath = ("~/Library/Developer/Xcode/DerivedData" as NSString).expandingTildeInPath
+            if fm.fileExists(atPath: derivedDataPath) {
+                let url = URL(fileURLWithPath: derivedDataPath, isDirectory: true)
+                NSWorkspace.shared.open(url)
+                appendLog("Opening Xcode DerivedData folder: \(derivedDataPath)")
+            } else {
+                appendLog("DerivedData folder not found: \(derivedDataPath)")
+            }
+        }
+    }
+    
+    // MARK: - Install
+
+    func installApp() {
+        guard let appURL = appURL else {
+            appendLog("Please select an .app file first.")
+            return
+        }
+        guard let device = selectedDevice else {
+            appendLog("Please select a device first.")
+            return
+        }
+
+        isInstalling = true
+        appendLog("=== Install to \(device.name) [\(device.id)] ===")
+        appendLog("App: \(appURL.path)")
+
+        let backend = iosDeploy
+        installTask = Task {
+            defer {
+                isInstalling = false
+                installTask = nil
+            }
+            do {
+                try await backend.install(appURL: appURL, on: device, log: logSink)
+                appendLog("=== Install finished ===")
+            } catch {
+                logFailure(error)
+            }
+        }
+    }
+
+    // MARK: - Cancel Install
+
+    func cancelInstall() {
+        guard let installTask else {
+            appendLog("No installation in progress to cancel.")
+            return
+        }
+        appendLog("=== Cancel install requested ===")
+        installTask.cancel()   // Terminates the running tool
+        isInstalling = false
+    }
+
+}
