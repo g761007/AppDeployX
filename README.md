@@ -60,7 +60,7 @@ It provides a clean graphical interface on top of `ios-deploy`, offering one-cli
 
 | Component | Requirement |
 |----------|-------------|
-| macOS | 12.0 or later |
+| macOS | 26.0 or later |
 | Xcode | Required for building `.app` bundles |
 | Homebrew | Required for installing `ios-deploy` |
 | Devices | Physical iPhone / iPad connected via USB |
@@ -102,10 +102,9 @@ If not found, a helpful message appears in the log panel.
 
 ```
 Sources/
- ├─ AppState.swift          // Core logic, ios-deploy management, log system, recent app list
- ├─ ContentView.swift       // Main SwiftUI layout
- ├─ DeviceRow.swift         // Device list row UI
- ├─ AppDeployXApp.swift     // App entrypoint
+ ├─ AppDeployX.swift        // App entrypoint
+ ├─ ContentView.swift       // AppState (core logic, ios-deploy management, log system, recent app list),
+ │                          // main SwiftUI layout, and DeviceRow (device list row UI)
 Assets.xcassets/
  └─ AppIcon.appiconset/     // macOS app icon
 ```
@@ -208,7 +207,7 @@ AppDeployX 是一款專為 iOS 開發者打造的 macOS 工具，
 
 | 項目 | 需求 |
 |------|------|
-| macOS | 12.0 以上 |
+| macOS | 26.0 以上 |
 | Xcode | 用於編譯 iOS App |
 | Homebrew | 用來安裝 `ios-deploy` |
 | iOS 裝置 | USB 連接並信任此電腦 |
@@ -250,10 +249,9 @@ AppDeployX 會自動搜尋以下路徑：
 
 ```
 Sources/
- ├─ AppState.swift          // 核心邏輯、ios-deploy 呼叫、log 系統、最近 App 紀錄
- ├─ ContentView.swift       // 主要 UI
- ├─ DeviceRow.swift         // 裝置列表 UI
- ├─ AppDeployXApp.swift     // App 進入點
+ ├─ AppDeployX.swift        // App 進入點
+ ├─ ContentView.swift       // AppState（核心邏輯、ios-deploy 呼叫、log 系統、最近 App 紀錄）、
+ │                          // 主要 UI，以及 DeviceRow（裝置列表 UI）
 Assets.xcassets/
  └─ AppIcon.appiconset/     // macOS App Icon
 ```
