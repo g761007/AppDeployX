@@ -1,0 +1,28 @@
+security: SecPolicySetValue: One or more parameters passed to a function were not valid.
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AppIDName</key>
+	<string>Example App</string>
+	<key>Entitlements</key>
+	<dict>
+		<key>get-task-allow</key>
+		<true/>
+	</dict>
+	<key>ExpirationDate</key>
+	<date>2027-08-03T06:47:57Z</date>
+	<key>Name</key>
+	<string>iOS Team Provisioning Profile: com.example.demo</string>
+	<key>ProvisionedDevices</key>
+	<array>
+		<string>00000001-0000000000000001</string>
+		<string>00000006-0000000000000006</string>
+		<string>0000000000000000000000000000000000000abc</string>
+	</array>
+	<key>TeamIdentifier</key>
+	<array>
+		<string>TEAMID0000</string>
+	</array>
+</dict>
+</plist>

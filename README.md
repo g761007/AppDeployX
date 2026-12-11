@@ -10,9 +10,9 @@
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 AppDeployX is a fast and lightweight macOS utility that helps iOS developers install `.app` bundles onto real iPhones and iPads over USB or Wi-Fi.  
-It puts a clean graphical interface on top of Apple's `xcrun devicectl` (with `ios-deploy` as an optional fallback), offering one-click deployment, clear results, real-time logs, device detection and a recent-apps panel.
+Build once in Xcode, check your test devices, and install to all of them with one click. It puts a clean graphical interface on top of Apple's `xcrun devicectl` (with `ios-deploy` as an optional fallback), offering batch installs, device groups, a list of your recent Xcode builds, clear per-device results and real-time logs.
 
-**[Download the latest release](https://github.com/g761007/AppDeployX/releases/latest)** · [What's new in 1.1.0](docs/release-notes/1.1.0.md) · [中文介紹](#中文介紹)
+**[Download the latest release](https://github.com/g761007/AppDeployX/releases/latest)** · [What's new in 1.2.0](docs/release-notes/1.2.0.md) · [中文介紹](#中文介紹)
 
 <br />
 
@@ -53,50 +53,77 @@ The app is a universal build (Apple Silicon and Intel). To build it yourself ins
 
 ## 🖥️ How to Use
 
-1. Launch AppDeployX — connected devices appear automatically  
-2. Drop an `.app` bundle into the App Bundle area, or press **Choose…**  
-3. Select a device and press **Install to <device>** (or Return)  
-4. Watch the result below the button and the details in the log  
-5. Press **Cancel Install** to stop  
+1. Launch AppDeployX — connected devices appear in the sidebar automatically  
+2. Click a build under **Recent Xcode Builds**, drop an `.app` bundle into the App Bundle area, or press **Choose…**  
+3. Check the devices to install to (or click a group) and press **Install to N devices** (or Return)  
+4. Watch each device's result below; open the log drawer (⇧⌘L) for details  
+5. Press **Cancel** on a row, or **Cancel All** (⌘.) to stop  
 6. Turn on **Launch after install** to open the app when the install succeeds  
-7. Use **Recent Apps** to switch between previous bundles; **Open Build Folder** opens DerivedData  
+7. After rebuilding in Xcode, press **Install Again** (⌘R), or **Install to Last Batch** in the new-build banner  
 
 ---
 
 ## 🚀 Key Features
 
+### ✔️ Install to several devices at once
+- Check devices in the sidebar; each one installs on its own Task, up to 3 at a time (`ios-deploy` and Wi-Fi devices one at a time)
+- A device that isn't ready is skipped, not a blocker for the rest of the batch
+- Cancel one device or the whole batch; a cancelled install shows as cancelled, not failed
+- **Install Again** (⌘R) repeats the last batch with the newest build of its app
+
+---
+
+### ✔️ Clear per-device results
+- Prominent **Install to N devices** button (Return key), with the reason shown when it's disabled
+- One row per device: installed, failed (with the cause), skipped (with the reason) or cancelled, plus a summary line such as "2/3 installed · 0:05"
+- The same error on several devices is explained once, with the next step
+- **Retry Failed**, **Retry** per device, **Launch All** and **Copy Summary** (device names only, no identifiers)
+- Common failures are explained: device not trusted, Developer Mode off, device missing from the provisioning profile, device locked, expired profile, not enough storage, Wi-Fi unreachable or timed out
+- Optional **Launch after install** (devicectl devices)
+- A notification when a batch finishes while you are in another app
+
+---
+
+### ✔️ Checks before installing
+- iOS older than the app's `MinimumOSVersion`, an iPhone-only app on an iPad (or the reverse), a device missing from the app's provisioning profile, or an expired profile is flagged under the device and that device is skipped
+- **Install anyway** overrides a check for one device
+
+---
+
+### ✔️ Device groups
+- Save the checked devices as a named group (**+** next to Groups); right-click to update, rename or delete
+- Install an app with a group once, and choosing that app later checks the group's connected members again (remembered per bundle id)
+- Members that are not connected are listed by their last known name
+
+---
+
+### ✔️ Recent Xcode builds
+- Lists the 10 newest device builds (`*-iphoneos/*.app`) in DerivedData across all projects: name, version, configuration, project and build time
+- Click one to choose it; add other folders with **Add Search Folder…**
+- When Xcode finishes a newer build of the chosen app, a banner offers to install it to the last batch. Nothing is installed automatically.
+
+---
+
 ### ✔️ Automatic device detection (USB and Wi-Fi)
 - Lists physical iOS devices with `xcrun devicectl list devices` (JSON output)
 - Shows network-paired Wi-Fi devices too; each row is tagged **USB** or **Wi-Fi**, plus the tool used (**devicectl** or **ios-deploy**)
 - Warns about devices that can't take installs (not paired, Developer Mode off)
-- Keeps your selection when you refresh; Refresh is locked while installing
-
----
-
-### ✔️ Clear install results
-- Prominent **Install to <device>** button (Return key), with the reason shown when it's disabled
-- Result below the button: green (installed), red (failed, with the cause and the next step), grey (cancelled)
-- Common failures are explained: device not trusted, Developer Mode off, device missing from the provisioning profile, device locked, expired profile, not enough storage, Wi-Fi unreachable or timed out
-- Optional **Launch after install** (devicectl devices)
+- Keeps your checked devices when you refresh; Refresh is locked while installing
 
 ---
 
 ### ✔️ Choose or drop `.app` bundles
 - Drop an `.app` into the App Bundle area, or press **Choose…**
-- Shows the app icon, name and full path
+- Shows the app icon, name, version, bundle id, build time and full path
 - “Open Build Folder” opens Xcode DerivedData to locate build outputs
 
 ---
 
 ### ✔️ Real-time log viewer
-- Live output from devicectl / ios-deploy, auto-scrolls to the bottom
+- Live output from devicectl / ios-deploy in a drawer at the bottom (⇧⌘L), auto-scrolls to the bottom
+- Each line about a device starts with its name; show all devices or one
 - Selectable text and a **Copy** button
 - Background buffering and auto-trimming keep the UI smooth
-
----
-
-### ✔️ Cancel installation anytime
-- **Cancel Install** stops the running tool; the result shows as cancelled, not failed
 
 ---
 
@@ -127,6 +154,17 @@ When an install fails, the red result says what went wrong and what to do; the f
 | *The Wi-Fi install to <device> timed out* | Keep the device awake and near the router, or use a USB cable. |
 | *No install tool found* | Install Xcode (provides devicectl), or run `brew install ios-deploy`. |
 
+Devices can also be skipped before the install starts; the reason is shown under the device:
+
+| Message | What to do |
+|---------|------------|
+| *Needs iOS X; <device> has iOS Y* | Update the device, or lower the deployment target and rebuild. |
+| *This app supports iPhone only; <device> is an iPad* | Add the device family in Xcode (Supported Destinations) and rebuild. |
+| *<device> is not in the app's provisioning profile* | Register the device in your Apple Developer account (Xcode can do it), then build again. |
+| *The app's provisioning profile expired* | Build the app again in Xcode. |
+
+If a check is wrong, tick **Install anyway** under the device.
+
 If a message isn't recognized, AppDeployX shows the tool's own message; press **Copy** in the log to share the full output.
 
 ---
@@ -151,6 +189,15 @@ defaults delete com.tw.AppDeployX ForceBackend             # back to automatic
 ```
 
 Press **Refresh** afterwards.
+
+### Concurrent installs
+
+Up to 3 devices install at the same time. To change it:
+
+```bash
+defaults write com.tw.AppDeployX MaxConcurrentInstalls 2   # 1 = one after the other
+defaults delete com.tw.AppDeployX MaxConcurrentInstalls    # back to 3
+```
 
 ---
 
@@ -187,11 +234,15 @@ xcrun stapler validate AppDeployX.app
 ```
 AppDeployX/Sources/
  ├─ AppDeployX.swift              // App entry point: single window, quits when closed
- ├─ AppState.swift                // Refresh, install/cancel/launch, logging, persistence
- ├─ ContentView.swift             // Main layout, DeviceRow, InstallStatusView
- ├─ Model/                        // Device, InstallPhase (state machine), InstallGate, AppBundleInfo
+ ├─ AppState*.swift               // Refresh, batch, groups, builds, logging, persistence
+ ├─ BatchEngine.swift             // Runs a batch: concurrency limit, cancel, retry, launch
+ ├─ ContentView.swift             // Split view layout, InstallStatusView
+ ├─ Views/                        // Sidebar, app card, batch results, recent builds, log drawer
+ ├─ Model/                        // Device, InstallPhase, batch models and planner, Preflight,
+ │                                // DeviceGroup, LastBatch, ProvisioningProfile, AppBundleInfo
+ ├─ Builds/                       // BuildScanner (DerivedData), BuildWatcher (FSEvents), NewBuildRule
  ├─ Backend/                      // DeviceBackend, DevicectlBackend, IOSDeployBackend,
- │                                // BackendSelector, ProcessRunner
+ │                                // BackendSelector, ProcessRunner, AsyncLimiter, ProfileReader
  └─ Errors/                       // DeployError, ErrorTranslator
 AppDeployXTests/                  // Unit tests and de-identified fixtures
 scripts/release.sh                // Signed + notarized release
@@ -205,18 +256,20 @@ docs/release-notes/               // Release notes per version
 - SwiftUI, Swift Testing  
 - `xcrun devicectl` JSON output, `ios-deploy -j`  
 - Process + Pipe with Task cancellation  
-- NSWorkspace, UserDefaults  
+- Swift concurrency (one Task per device, actor-based limiter)  
+- FSEvents, NSWorkspace, UserNotifications, UserDefaults  
 
 ---
 
 ## 📝 Release Notes
 
+- [1.2.0](docs/release-notes/1.2.0.md): install to several devices at once, device groups, recent Xcode builds, checks before installing
 - [1.1.0](docs/release-notes/1.1.0.md): devicectl, Wi-Fi devices, clear results, signed and notarized download
 - All downloads: [GitHub Releases](https://github.com/g761007/AppDeployX/releases)
 
-### Known limitations (1.1.0)
+### Known limitations (1.2.0)
 - No install progress percentage yet (a spinner is shown).
-- Not yet tested on a real device: installing on a Wi-Fi device, and installing while the device is locked. Details are in the [1.1.0 release notes](docs/release-notes/1.1.0.md#not-verified-on-a-device).
+- Not yet tested on a real device: three or more devices at once, installing on a Wi-Fi device, and installing while the device is locked. Details are in the [1.2.0 release notes](docs/release-notes/1.2.0.md#not-verified-on-a-device).
 
 ---
 
@@ -251,7 +304,7 @@ AppDeployX is provided under the MIT license. See [LICENSE](LICENSE) for details
 
 AppDeployX 是一款專為 iOS 開發者打造的 macOS 工具，  
 可透過 USB 或 Wi‑Fi 把 `.app` 安裝到 iPhone／iPad 實機。  
-它以簡潔的 GUI 包裝 Apple 的 `xcrun devicectl`（`ios-deploy` 為選用的後備），提供一鍵安裝、清楚的結果、即時 log、裝置偵測與最近使用的 App。
+Xcode build 一次、勾好測試機，按一下就全部裝好。它以簡潔的 GUI 包裝 Apple 的 `xcrun devicectl`（`ios-deploy` 為選用的後備），提供多支同時安裝、裝置群組、最近的 Xcode build 清單、每支裝置的清楚結果與即時 log。
 
 <br />
 
@@ -282,24 +335,27 @@ App 為通用版本（Apple Silicon 與 Intel）。要自行編譯請見下方�
 
 ## 🖥️ 使用方式
 
-1. 開啟 AppDeployX，已連線的裝置會自動列出
-2. 把 `.app` 拖到 App Bundle 區，或按「Choose…」
-3. 選裝置後按「Install to <裝置>」（或按 Return）
-4. 在按鈕下方看結果，在 Log 看細節
-5. 按「Cancel Install」可取消
+1. 開啟 AppDeployX，已連線的裝置會自動列在側欄
+2. 在「Recent Xcode Builds」點一個 build，或把 `.app` 拖到 App Bundle 區、按「Choose…」
+3. 勾選要安裝的裝置（或點一個群組），按「Install to N devices」（或按 Return）
+4. 在下方看每支裝置的結果；細節在 Log 抽屜（⇧⌘L）
+5. 按列上的「Cancel」取消單支，或「Cancel All」（⌘.）全部取消
 6. 開啟「Launch after install」，安裝成功後會自動啟動 App
-7. 用「Recent Apps」切換之前的 `.app`；「Open Build Folder」開啟 DerivedData
+7. Xcode 重新 build 後按「Install Again」（⌘R），或在新 build 提示按「Install to Last Batch」
 
 ---
 
 ## 🚀 主要功能
 
-- **自動偵測裝置（USB 與 Wi‑Fi）**：以 `xcrun devicectl` 列出實機，網路配對的 Wi‑Fi 裝置也會列出；每列標示 USB／Wi‑Fi 與使用的工具；未配對、Developer Mode 未開會直接提示；重新整理會保留選取，安裝中不能重新整理。
-- **清楚的安裝結果**：主要按鈕「Install to <裝置>」（可按 Return），停用時顯示原因；成功（綠）、失敗（紅，附原因與下一步）、取消（灰）。常見失敗會翻成說明：未信任、Developer Mode 未開、描述檔不含此裝置、裝置鎖定、描述檔過期、空間不足、Wi‑Fi 連不到或逾時。
+- **一次裝到多支裝置**：勾選裝置後一起安裝，每支各自進行，最多同時 3 支（ios-deploy 與 Wi‑Fi 裝置一次一支）；沒就緒的裝置會略過，不會擋住整批；可取消單支或全部；「Install Again」（⌘R）用最新 build 重裝上一批。
+- **每支裝置的清楚結果**：每支一列（已安裝／失敗附原因／略過附原因／已取消），上方有總結（例如「2/3 installed · 0:05」）；相同錯誤只說明一次並附下一步；可「Retry Failed」、單支「Retry」、「Launch All」、「Copy Summary」（只含裝置名稱）。常見失敗會翻成說明：未信任、Developer Mode 未開、描述檔不含此裝置、裝置鎖定、描述檔過期、空間不足、Wi‑Fi 連不到或逾時。視窗不在前景時，整批完成會發通知。
+- **安裝前檢查**：iOS 低於 App 的最低版本、只支援 iPhone 的 App 遇到 iPad（或相反）、裝置不在描述檔內、描述檔過期，會在裝置下方標示並略過；可勾「Install anyway」強制安裝。
+- **裝置群組**：把勾選的裝置存成具名群組（Groups 旁的 +，右鍵可更新、改名、刪除）。用群組裝過某個 App 後，下次選到該 App 會自動勾好群組中已連線的成員（依 bundle id 記住）；沒連線的成員以上次看到的名稱列出。
+- **最近的 Xcode build**：列出 DerivedData 中所有專案最新的 10 個實機 build（名稱、版本、configuration、專案、build 時間），點一下即選取；可用「Add Search Folder…」加入其他資料夾。Xcode 完成所選 App 的新 build 時會出現提示，可安裝到上一批；**絕不自動安裝**。
+- **自動偵測裝置（USB 與 Wi‑Fi）**：以 `xcrun devicectl` 列出實機，網路配對的 Wi‑Fi 裝置也會列出；每列標示 USB／Wi‑Fi 與使用的工具；未配對、Developer Mode 未開會直接提示；重新整理會保留勾選，安裝中不能重新整理。
 - **安裝後啟動**（devicectl 裝置）。
-- **拖放或按「Choose…」選 `.app`**，顯示圖示、名稱、路徑；「Open Build Folder」開啟 DerivedData。
-- **即時 Log**：可選取、可按「Copy」複製，自動捲動與裁切。
-- **隨時取消**：取消後顯示「已取消」，不會被當成失敗。
+- **拖放或按「Choose…」選 `.app`**，顯示圖示、名稱、版本、bundle id、build 時間、路徑；「Open Build Folder」開啟 DerivedData。
+- **即時 Log**：收在底部抽屜（⇧⌘L），每行標示裝置名稱、可只看某一支；可選取、可按「Copy」複製，自動捲動與裁切。
 - **最近 5 個 App**，重開後自動載入上次的 `.app`。
 - **單一視窗**：關閉視窗即結束 App。
 
@@ -319,6 +375,8 @@ App 為通用版本（Apple Silicon 與 Intel）。要自行編譯請見下方�
 - **Can't reach … over Wi-Fi**／**Wi-Fi install … timed out**：讓裝置保持解鎖、喚醒並與 Mac 在同一網路，或改用 USB 線。
 - **No install tool found**：安裝 Xcode（提供 devicectl），或執行 `brew install ios-deploy`。
 
+安裝前檢查不通過時，裝置會被略過並在下方說明：**Needs iOS …**（更新裝置或降低 deployment target 後重新 build）、**supports iPhone only／iPad only**（在 Xcode 加入裝置類型後重新 build）、**not in the app's provisioning profile**（在 Apple Developer 帳號註冊裝置，Xcode 可代勞，再重新 build）、**provisioning profile expired**（在 Xcode 重新 build）。若判斷有誤，勾「Install anyway」。
+
 無法辨識的錯誤會顯示工具原本的訊息；可在 Log 按「Copy」複製完整輸出。
 
 ---
@@ -330,6 +388,8 @@ brew install ios-deploy
 ```
 
 測試時可用 `defaults write com.tw.AppDeployX ForceBackend ios-deploy`（或 `devicectl`）強制使用某個工具，`defaults delete com.tw.AppDeployX ForceBackend` 恢復自動；沒有 UI。
+
+同時安裝的數量預設 3 支，可用 `defaults write com.tw.AppDeployX MaxConcurrentInstalls 2`（1 表示一支一支裝）調整，`defaults delete com.tw.AppDeployX MaxConcurrentInstalls` 恢復預設。
 
 ---
 
@@ -343,8 +403,8 @@ brew install ios-deploy
 
 ## 📝 版本說明
 
-- [1.1.0](docs/release-notes/1.1.0.md)（含中文摘要）；所有下載見 [GitHub Releases](https://github.com/g761007/AppDeployX/releases)。
-- 1.1.0 已知限制：還沒有安裝進度百分比（顯示轉圈）；尚未在實機驗證透過 Wi‑Fi 安裝、裝置鎖定時安裝。
+- [1.2.0](docs/release-notes/1.2.0.md)、[1.1.0](docs/release-notes/1.1.0.md)（皆含中文摘要）；所有下載見 [GitHub Releases](https://github.com/g761007/AppDeployX/releases)。
+- 1.2.0 已知限制：還沒有安裝進度百分比（顯示轉圈）；尚未在實機驗證 3 支以上同時安裝、透過 Wi‑Fi 安裝、裝置鎖定時安裝。
 
 ---
 

@@ -11,41 +11,106 @@ import AppKit
 
 class AppState: ObservableObject {
     @Published var devices: [Device] = []
-    @Published var selectedDeviceID: String?
-    var selectedDevice: Device? { devices.first { $0.id == selectedDeviceID } }
+    /// Devices to install to. Kept across launches; may include devices that are not connected now.
+    @Published var checkedDeviceIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "CheckedDeviceIDs") ?? []) {
+        didSet { UserDefaults.standard.set(Array(checkedDeviceIDs).sorted(), forKey: "CheckedDeviceIDs") }
+    }
     @Published var appURL: URL? {
         didSet {
             saveLastAppURL()
+            appInfo = appURL.flatMap { try? AppBundleInfo.read(appURL: $0) }
+            preflightOverrides = []
+            loadProfile()
+            applyRememberedDevices()
             if let url = appURL {
                 addRecentApp(url)
             }
         }
     }
+    /// Info.plist values of the chosen app, or nil when unreadable.
+    @Published private(set) var appInfo: AppBundleInfo?
+    /// The chosen app's embedded provisioning profile, or nil (no profile, or still loading).
+    @Published var appProfile: ProvisioningProfile?
+    /// Devices whose preflight problem the user chose to ignore ("Install Anyway"); reset when the app changes.
+    @Published var preflightOverrides: Set<String> = []
     @Published var launchAfterInstall: Bool = UserDefaults.standard.bool(forKey: "LaunchAfterInstall") {
         didSet { UserDefaults.standard.set(launchAfterInstall, forKey: "LaunchAfterInstall") }
     }
-    @Published var logText: String = ""
+    @Published private(set) var logLines: [LogLine] = []
+    /// Show only this device's log lines; nil shows everything.
+    @Published var logFilterDeviceID: String?
+    var visibleLogText: String { LogLine.render(logLines, deviceID: logFilterDeviceID) }
     @Published var isRefreshing: Bool = false
-    @Published private(set) var phase: InstallPhase = .idle
-    /// The device of the running install (used for the slow Wi-Fi hint).
-    @Published private(set) var activeInstallDevice: Device?
-    var isInstalling: Bool { phase.isBusy }
-    var installBlockReason: String? {
-        InstallGate.blockReason(device: selectedDevice, appURL: appURL, isBusy: phase.isBusy)
+    /// Named device groups; each remembers the apps it was used for.
+    @Published var groups: [DeviceGroup] = GroupRules.decode(UserDefaults.standard.data(forKey: "DeviceGroups")) {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(groups), forKey: "DeviceGroups") }
     }
-    
+    /// The group whose members are checked now (applied by the user or for the chosen app).
+    @Published var activeGroupID: UUID?
+    /// Devices each app (bundle id) was last installed to, used when no group is remembered for it.
+    var lastTargetsByBundleID: [String: [String]] {
+        get { UserDefaults.standard.dictionary(forKey: "LastTargetsByBundleID") as? [String: [String]] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: "LastTargetsByBundleID") }
+    }
+    /// The newest device builds in DerivedData (and added folders), newest first.
+    @Published var recentBuilds: [BuildCandidate] = []
+    /// Extra folders searched for builds, besides DerivedData.
+    @Published var extraBuildFolders: [String] = UserDefaults.standard.stringArray(forKey: "BuildSearchFolders") ?? [] {
+        didSet {
+            UserDefaults.standard.set(extraBuildFolders, forKey: "BuildSearchFolders")
+            watchBuildFolders()
+        }
+    }
+    var isBuildRescanScheduled = false
+    /// New builds the user chose to ignore (until the app is built again).
+    @Published var ignoredBuildKeys: Set<String> = []
+    /// A newer build of the chosen app, offered in a banner. Never installed automatically.
+    var newBuildBanner: BuildCandidate? {
+        NewBuildRule.banner(builds: recentBuilds, selected: appInfo, ignored: ignoredBuildKeys)
+    }
+    lazy var buildWatcher = BuildWatcher { [weak self] in self?.rescanBuilds() }
+    /// The current or last batch install.
+    @Published private(set) var batch: BatchRun?
+    /// The last batch's app and devices, for "Install Again" (⌘R).
+    @Published var lastBatch: LastBatch? = LastBatch.decode(UserDefaults.standard.data(forKey: "LastBatch")) {
+        didSet { UserDefaults.standard.set(lastBatch?.encoded(), forKey: "LastBatch") }
+    }
+    var isInstalling: Bool { batch?.isBusy ?? false }
+    /// Which checked devices the next batch installs to or skips, and why Install may be disabled.
+    var plan: BatchPlan {
+        BatchPlanner.plan(checked: checkedDeviceIDs, devices: devices, appURL: appURL, app: appInfo,
+                          profile: appProfile, overrides: preflightOverrides, isBusy: isInstalling)
+    }
+
     // Queue & buffer for handling logs
     private let logQueue = DispatchQueue(label: "AppDeployX.logQueue")
-    private var pendingLog: String = ""
+    private var pendingLog: [LogLine] = []
     private var isFlushScheduled: Bool = false
-    // Maximum log length (adjustable as needed)
-    private let maxLogLength = 20000
-    
-    // Currently running installation
-    private var installTask: Task<Void, Never>?
-    // Set when the user presses Cancel; decides the final phase regardless of exit code
-    private var didCancel = false
-    
+    // Maximum number of log lines kept
+    private let maxLogLines = 2000
+
+    let devicectl = DevicectlBackend()
+    let iosDeploy = IOSDeployBackend()
+    lazy var engine: BatchEngine = makeEngine()
+
+    private func makeEngine() -> BatchEngine {
+        let devicectl = devicectl
+        let iosDeploy = iosDeploy
+        let engine = BatchEngine(
+            backendFor: { device in
+                if device.backend == .devicectl { return devicectl }
+                return iosDeploy
+            },
+            logFor: { [weak self] device in
+                guard let self else { return { _ in } }
+                return self.logSink(for: device)
+            }
+        )
+        engine.onChange = { [weak self] batch in self?.batch = batch }
+        engine.onFinish = { [weak self] batch in self?.batchFinished(batch) }
+        return engine
+    }
+
     // Recent 5 Apps
     @Published var recentAppURLs: [URL] = []
 
@@ -118,10 +183,11 @@ class AppState: ObservableObject {
     
     // MARK: - Log
     
-    func appendLog(_ text: String) {
+    func appendLog(_ text: String, device: Device? = nil) {
+        let lines = LogLine.lines(text, deviceID: device?.id, deviceName: device?.name)
         logQueue.async { [weak self] in
             guard let self = self else { return }
-            self.pendingLog += text + "\n"
+            self.pendingLog += lines
             
             // Schedule flush if not already scheduled
             if !self.isFlushScheduled {
@@ -137,28 +203,21 @@ class AppState: ObservableObject {
         logQueue.async { [weak self] in
             guard let self = self else { return }
             let chunk = self.pendingLog
-            self.pendingLog = ""
+            self.pendingLog = []
             self.isFlushScheduled = false
             
             guard !chunk.isEmpty else { return }
             
             DispatchQueue.main.async {
-                // Append chunk to logText
-                self.logText.append(contentsOf: chunk)
-                
-                // Keep only the last maxLogLength characters to prevent unlimited growth
-                if self.logText.count > self.maxLogLength {
-                    let overflow = self.logText.count - self.maxLogLength
-                    let index = self.logText.index(self.logText.startIndex, offsetBy: overflow)
-                    self.logText.removeSubrange(self.logText.startIndex..<index)
-                }
+                // Keep only the last maxLogLines lines to prevent unlimited growth
+                self.logLines = LogLine.appending(chunk, to: self.logLines, limit: self.maxLogLines)
             }
         }
     }
     
     func copyLog() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(logText, forType: .string)
+        NSPasteboard.general.setString(visibleLogText, forType: .string)
     }
 
     func selectApp(_ url: URL, source: String) {
@@ -173,30 +232,35 @@ class AppState: ObservableObject {
     func clearLog() {
         logQueue.async { [weak self] in
             guard let self = self else { return }
-            self.pendingLog = ""
+            self.pendingLog = []
             self.isFlushScheduled = false
         }
         DispatchQueue.main.async {
-            self.logText = ""
+            self.logLines = []
         }
     }
     
     // MARK: - Refresh Devices
 
-    private let devicectl = DevicectlBackend()
-    private let iosDeploy = IOSDeployBackend()
     /// Hidden override: `defaults write com.tw.AppDeployX ForceBackend ios-deploy|devicectl`
     private let forceBackendKey = "ForceBackend"
 
     /// Log callback safe to call from any thread.
-    private var logSink: LogSink {
+    var logSink: LogSink {
         { @Sendable [weak self] text in
             DispatchQueue.main.async { self?.appendLog(text) }
         }
     }
 
+    /// Log callback for one device: lines are prefixed with its name and can be filtered.
+    func logSink(for device: Device) -> LogSink {
+        { @Sendable [weak self] text in
+            DispatchQueue.main.async { self?.appendLog(text, device: device) }
+        }
+    }
+
     func refreshDevices() {
-        guard !isRefreshing, !phase.isBusy else { return }
+        guard !isRefreshing, !isInstalling else { return }
         isRefreshing = true
         appendLog("=== Refresh devices ===")
 
@@ -218,7 +282,7 @@ class AppState: ObservableObject {
                 appendLog("ERROR: No usable install tool. Install Xcode (recommended, provides devicectl) or run: brew install ios-deploy")
             }
             let merged = BackendSelector.merge(devicectl: fromDevicectl, iosDeploy: fromIOSDeploy, force: force)
-            selectedDeviceID = InstallGate.nextSelection(previousID: selectedDeviceID, devices: merged)
+            checkedDeviceIDs = InstallGate.nextChecked(checkedDeviceIDs, devices: merged)
             devices = merged
 
             if merged.isEmpty {
@@ -250,18 +314,8 @@ class AppState: ObservableObject {
         }
     }
 
-    private func backend(for device: Device) -> any DeviceBackend {
-        device.backend == .devicectl ? devicectl : iosDeploy
-    }
-
-    private func logFailure(_ error: Error) {
-        if let error = error as? DeployError {
-            appendLog("ERROR: \(error.title)")
-            appendLog(error.recovery)
-            if !error.raw.isEmpty { appendLog(error.raw) }
-        } else {
-            appendLog("ERROR: \(error.localizedDescription)")
-        }
+    func logFailure(_ error: Error) {
+        BatchEngine.logFailure(error) { appendLog($0) }
     }
 
     // MARK: - Open Build Folder
@@ -286,86 +340,4 @@ class AppState: ObservableObject {
             }
         }
     }
-    
-    // MARK: - Install
-
-    private func send(_ event: InstallEvent) {
-        phase = InstallPhase.reduce(phase, event, didCancel: didCancel, now: Date())
-    }
-
-    func installApp() {
-        guard !phase.isBusy else { return }
-        guard let appURL = appURL else {
-            appendLog("Please select an .app file first.")
-            return
-        }
-        guard let device = selectedDevice else {
-            appendLog("Please select a device first.")
-            return
-        }
-        if let reason = installBlockReason {
-            appendLog(reason)
-            return
-        }
-
-        didCancel = false
-        send(.started(device: device.name))
-        appendLog("=== Install to \(device.name) [\(device.id)] via \(device.backend.displayName), \(device.connection.displayName) ===")
-        appendLog("App: \(appURL.path)")
-
-        let backend = backend(for: device)
-        activeInstallDevice = device
-        installTask = Task {
-            do {
-                try await backend.install(appURL: appURL, on: device, log: logSink)
-                send(.installSucceeded)
-                if case .succeeded = phase, launchAfterInstall, backend.supportsLaunch {
-                    await launch(appURL: appURL, on: device, with: backend)
-                }
-            } catch {
-                if !didCancel { logFailure(error) }
-                send(.installFailed(error as? DeployError ?? DeployError(
-                    kind: .unknown, title: "Install failed", recovery: "See the log for details.",
-                    raw: error.localizedDescription)))
-            }
-            switch phase {
-            case .succeeded(_, _, .launched): appendLog("=== Install succeeded, app launched ===")
-            case .succeeded(_, _, .failed): appendLog("=== Install succeeded, launch failed ===")
-            case .succeeded: appendLog("=== Install succeeded ===")
-            case .cancelled: appendLog("=== Install cancelled ===")
-            default: appendLog("=== Install failed ===")
-            }
-            installTask = nil
-            activeInstallDevice = nil
-        }
-    }
-
-    private func launch(appURL: URL, on device: Device, with backend: any DeviceBackend) async {
-        send(.launchStarted)
-        do {
-            let info = try AppBundleInfo.read(appURL: appURL)
-            appendLog("Launching \(info.bundleIdentifier)…")
-            try await backend.launch(bundleID: info.bundleIdentifier, on: device, log: logSink)
-            send(.launchSucceeded)
-        } catch {
-            logFailure(error)
-            send(.launchFailed(error as? DeployError ?? DeployError(
-                kind: .unknown, title: "Launch failed", recovery: "Launch the app on the device by hand.",
-                raw: error.localizedDescription)))
-        }
-    }
-
-    // MARK: - Cancel Install
-
-    func cancelInstall() {
-        guard phase.isBusy, phase != .cancelling, let installTask else {
-            appendLog("No installation in progress to cancel.")
-            return
-        }
-        appendLog("=== Cancel install requested ===")
-        didCancel = true
-        send(.cancelRequested)
-        installTask.cancel()   // Terminates the running tool; phase becomes .cancelled when it exits
-    }
-
 }

@@ -22,6 +22,7 @@ struct DevicectlParserTests {
         #expect(usb.connection == .usb && usb.isConnected && usb.canInstall)
         #expect(usb.osVersion == "18.5")
         #expect(usb.developerModeEnabled == true)
+        #expect(usb.kind == .iPhone)
 
         let wifiConnected = try #require(byID["00000002-0000000000000002"])
         #expect(wifiConnected.connection == .wifi && wifiConnected.isConnected && wifiConnected.canInstall)
@@ -44,6 +45,7 @@ struct DevicectlParserTests {
         let device = DevicectlBackend.device(from: entry)
         #expect(device?.canInstall == false)
         #expect(device?.developerModeEnabled == nil)
+        #expect(device?.kind == nil)   // no deviceType reported
     }
 
     @Test func missingFieldsDoNotCrash() throws {
@@ -96,5 +98,17 @@ struct DevicectlParserTests {
         let json = try #require(try JSONSerialization.jsonObject(with: Fixture.data(fixture)) as? [String: Any])
         #expect(DevicectlBackend.outcome(of: json) == "success")
         #expect(DevicectlBackend.errorInfo(in: json) == nil)
+    }
+
+    @Test func readsIPadDeviceType() {
+        let entry: [String: Any] = [
+            "capabilities": [["featureIdentifier": DevicectlBackend.installCapability]],
+            "properties": [
+                "hardware": ["reality": "physical", "platform": "iOS", "udid": "P", "deviceType": "iPad"],
+                "connection": ["state": "connected", "transportType": "wired"],
+            ],
+        ]
+        #expect(DevicectlBackend.device(from: entry)?.kind == .iPad)
+        #expect(DeviceKind.iPad.familyNumber == 2 && DeviceKind.iPhone.familyNumber == 1)
     }
 }

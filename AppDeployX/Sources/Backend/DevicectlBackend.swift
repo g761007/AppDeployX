@@ -154,6 +154,7 @@ nonisolated struct DevicectlBackend: DeviceBackend {
         // A connected device must report the install capability; an on-demand Wi-Fi device
         // only reports it after connecting, so it is checked again before installing.
         device.canInstall = isConnected ? capabilities.contains(installCapability) : true
+        device.kind = (hardware["deviceType"] as? String).flatMap(DeviceKind.init(rawValue:))
         return device
     }
 

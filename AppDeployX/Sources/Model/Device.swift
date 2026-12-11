@@ -26,6 +26,15 @@ nonisolated enum ConnectionType: Sendable, Equatable {
     }
 }
 
+/// Device family, from devicectl's `hardware.deviceType`. Matches `UIDeviceFamily` 1 and 2.
+nonisolated enum DeviceKind: String, Sendable, Equatable, Hashable {
+    case iPhone
+    case iPad
+
+    /// The `UIDeviceFamily` number apps use for this kind.
+    var familyNumber: Int { self == .iPhone ? 1 : 2 }
+}
+
 nonisolated struct Device: Identifiable, Hashable, Sendable {
     let id: String      // UDID
     let name: String
@@ -39,6 +48,8 @@ nonisolated struct Device: Identifiable, Hashable, Sendable {
     var developerModeEnabled: Bool? = nil
     /// Whether the backend reports it can install on this device now.
     var canInstall: Bool = true
+    /// nil when unknown (ios-deploy devices, or a type devicectl did not report).
+    var kind: DeviceKind? = nil
 
     /// Major iOS version, or nil when it can't be parsed.
     var osMajorVersion: Int? {
