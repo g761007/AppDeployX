@@ -9,7 +9,8 @@ import Foundation
 /// `maxConcurrent` at once, and keeps each device's `InstallPhase` in `batch`.
 /// Main actor; backends run their tools off the main thread through `ProcessRunner`.
 final class BatchEngine {
-    /// Chosen from the spike (see docs/plans/2026-12-11-appdeployx-v1-2-batch-install-plan.md).
+    /// From the spike (plan section 5.1): two USB installs at once were stable and ~34% faster
+    /// than one after the other; 3 covers the usual 2–3 phones (3 at once was not tested).
     /// Override: `defaults write com.tw.AppDeployX MaxConcurrentInstalls <n>`.
     static let defaultMaxConcurrent = 3
 

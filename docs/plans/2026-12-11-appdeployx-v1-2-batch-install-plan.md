@@ -246,6 +246,24 @@ for f in "$OUT"/*.json; do printf '%s ' "$(basename "$f" | sed -E 's/-[0-9A-F-]{
 
 **預估：** owner 在場 15–30 分鐘。
 
+### 5.1 Spike 結果（2026-12-11，owner 核准；USB 手機 A＝iOS 18.5、USB 手機 B＝iOS 27.2.1；PhotoKitExample Debug-iphoneos）
+
+執行方式：跟上面的指令相同（`xcrun devicectl device install app … --json-output`），UDID 只放在 shell 變數，JSON 看完即刪。安裝前先確認兩支都在 app 的描述檔內（只印 true/false）。S3（第三支）與 S4（Wi-Fi）**沒有做**（第〇節第 7 點）。
+
+| 測試 | A | B | 總時間 | 結果 |
+|---|---|---|---|---|
+| S1 循序（只有 A，兩次，B 尚未接上） | 2.38 s／1.84 s | — | — | success ×2 |
+| S1 循序 A → B | 1.99 s | 2.45 s | **4.61 s** | success ×2 |
+| S2 同時，第 1 次 | 1.89 s | 2.93 s | **3.05 s** | success ×2 |
+| S2 同時，第 2 次 | 2.93 s | 1.44 s | **3.05 s** | success ×2 |
+| S5 同時啟動（`--terminate-existing`） | 0.40 s | 0.48 s | 0.58 s | success ×2 |
+
+所有 JSON 都是 `info.outcome = success`、沒有 `error` 物件，exit code 都是 0。
+
+**判讀：** 兩支同時安裝穩定（2 次 × 2 支都成功），而且真的有重疊：總時間 3.05 s，比循序的 4.61 s 少約 34%。個別時間變長（最長 2.93 s），表示 CoreDevice 內部有部分競爭，但不是完全排隊。
+
+**並行上限：預設 3**（依本節「判定規則」第一條：S2 都成功且總時間明顯小於 S1）。理由：owner 一輪通常 2–3 支，3 可以讓整批一次跑完；2 支同時已實測穩定。**3 支同時沒有實測**（沒有第三支 USB），所以保留隱藏設定 `defaults write com.tw.AppDeployX MaxConcurrentInstalls <n>`，遇到問題可以改成 2 或 1。ios-deploy 裝置與 Wi-Fi 裝置各自一次只跑 1 支（並行沒驗證過）。
+
 ---
 
 ## 六、逐項計畫（大小、檔案、風險、測試）
