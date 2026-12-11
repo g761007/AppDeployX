@@ -20,6 +20,7 @@ class AppState: ObservableObject {
             saveLastAppURL()
             appInfo = appURL.flatMap { try? AppBundleInfo.read(appURL: $0) }
             preflightOverrides = []
+            loadProfile()
             applyRememberedDevices()
             if let url = appURL {
                 addRecentApp(url)
@@ -28,6 +29,8 @@ class AppState: ObservableObject {
     }
     /// Info.plist values of the chosen app, or nil when unreadable.
     @Published private(set) var appInfo: AppBundleInfo?
+    /// The chosen app's embedded provisioning profile, or nil (no profile, or still loading).
+    @Published var appProfile: ProvisioningProfile?
     /// Devices whose preflight problem the user chose to ignore ("Install Anyway"); reset when the app changes.
     @Published var preflightOverrides: Set<String> = []
     @Published var launchAfterInstall: Bool = UserDefaults.standard.bool(forKey: "LaunchAfterInstall") {
@@ -76,7 +79,7 @@ class AppState: ObservableObject {
     /// Which checked devices the next batch installs to or skips, and why Install may be disabled.
     var plan: BatchPlan {
         BatchPlanner.plan(checked: checkedDeviceIDs, devices: devices, appURL: appURL, app: appInfo,
-                          overrides: preflightOverrides, isBusy: isInstalling)
+                          profile: appProfile, overrides: preflightOverrides, isBusy: isInstalling)
     }
 
     // Queue & buffer for handling logs

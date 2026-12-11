@@ -9,7 +9,13 @@ import Foundation
 /// A problem skips that device only; the user can still choose "Install Anyway".
 /// Unknown values (no MinimumOSVersion, no device type…) never block.
 nonisolated enum Preflight {
-    static func problem(device: Device, app: AppBundleInfo) -> String? {
+    static func problem(device: Device, app: AppBundleInfo, profile: ProvisioningProfile? = nil, now: Date = Date()) -> String? {
+        if let expiry = profile?.expirationDate, expiry < now {
+            return "The app's provisioning profile expired on \(expiry.formatted(date: .abbreviated, time: .omitted)). Build the app again in Xcode."
+        }
+        if profile?.includes(deviceID: device.id) == false {
+            return "\(device.name) is not in the app's provisioning profile. Register the device in your Apple Developer account (Xcode can do it), then build again."
+        }
         if let minimum = app.minimumOSVersion,
            device.osVersion != "unknown",
            compareVersions(device.osVersion, minimum) == .orderedAscending {

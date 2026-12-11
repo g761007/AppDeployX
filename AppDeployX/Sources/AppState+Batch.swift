@@ -14,6 +14,26 @@ extension AppState {
         return value > 0 ? value : BatchEngine.defaultMaxConcurrent
     }
 
+    /// Reads the chosen app's provisioning profile in the background for the preflight check.
+    func loadProfile() {
+        appProfile = nil
+        guard let url = appURL else { return }
+        Task {
+            let profile = await ProfileReader.read(appURL: url)
+            guard appURL == url else { return }   // another app was chosen meanwhile
+            appProfile = profile
+            if profile == nil {
+                appendLog("No readable embedded.mobileprovision; the provisioning profile check is skipped.")
+            }
+        }
+    }
+
+    /// The preflight problem shown under a device for the chosen app, if any.
+    func preflightProblem(for device: Device) -> String? {
+        guard let app = appInfo else { return nil }
+        return Preflight.problem(device: device, app: app, profile: appProfile)
+    }
+
     func toggleChecked(_ device: Device) {
         if checkedDeviceIDs.contains(device.id) {
             checkedDeviceIDs.remove(device.id)

@@ -20,14 +20,16 @@ nonisolated enum BatchPlanner {
     ///   - checked: checked device IDs (may include devices that are not listed now).
     ///   - app: the app's Info.plist values, or nil when unreadable (preflight is then skipped).
     ///   - overrides: devices whose preflight problem the user chose to ignore ("Install Anyway").
+    ///   - profile: the app's embedded provisioning profile, or nil (profile checks are then skipped).
     static func plan(checked: Set<String>, devices: [Device], appURL: URL?, app: AppBundleInfo?,
-                     overrides: Set<String> = [], isBusy: Bool) -> BatchPlan {
+                     profile: ProvisioningProfile? = nil, overrides: Set<String> = [], isBusy: Bool,
+                     now: Date = Date()) -> BatchPlan {
         let targets = devices.filter { checked.contains($0.id) }
         let jobs = targets.map { device -> DeviceJob in
             if let reason = InstallGate.deviceBlockReason(device) {
                 return DeviceJob(device: device, state: .skipped(reason: reason, canOverride: false))
             }
-            if let app, !overrides.contains(device.id), let problem = Preflight.problem(device: device, app: app) {
+            if let app, !overrides.contains(device.id), let problem = Preflight.problem(device: device, app: app, profile: profile, now: now) {
                 return DeviceJob(device: device, state: .skipped(reason: problem, canOverride: true))
             }
             return DeviceJob(device: device, state: .queued)

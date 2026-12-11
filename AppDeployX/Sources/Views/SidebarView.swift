@@ -185,7 +185,7 @@ struct DeviceRow: View {
                 .font(.caption)
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)
-        } else if let app = state.appInfo, let problem = Preflight.problem(device: device, app: app) {
+        } else if let problem = state.preflightProblem(for: device) {
             VStack(alignment: .leading, spacing: 2) {
                 Label(problem, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
