@@ -93,7 +93,7 @@ struct DisplayOrderTests {
 
         let merged = BackendSelector.merge(devicectl: [onDemand, usbA, connectedWiFi, usbB], iosDeploy: nil, force: nil)
         #expect(merged.map(\.id) == ["U1", "U2", "W1", "W2"])
-        // So a fresh refresh selects the USB device by default.
-        #expect(InstallGate.nextSelection(previousID: nil, devices: merged) == "U1")
+        // So a fresh refresh checks the USB device by default.
+        #expect(InstallGate.nextChecked([], devices: merged) == ["U1"])
     }
 }

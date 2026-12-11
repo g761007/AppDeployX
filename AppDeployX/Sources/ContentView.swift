@@ -73,12 +73,12 @@ struct ContentView: View {
                 ForEach(state.devices) { device in
                     DeviceRow(
                         device: device,
-                        isSelected: state.selectedDeviceID == device.id
+                        isSelected: state.checkedDeviceIDs.contains(device.id)
                     )
                     .contentShape(Rectangle()) // Make entire row tappable
                     .onTapGesture {
-                        guard !state.isInstalling else { return }
-                        state.selectedDeviceID = device.id
+                        // Checks may change during a batch; they only affect the next one.
+                        state.toggleChecked(device)
                     }
                 }
             }
@@ -152,39 +152,52 @@ struct ContentView: View {
             
             HStack(spacing: 12) {
                 Button {
-                    state.installApp()
+                    state.installBatch()
                 } label: {
-                    Text(state.selectedDevice.map { "Install to \($0.name)" } ?? "Install")
+                    Text(state.plan.queuedCount > 0 ? "Install to \(state.plan.queuedCount) device(s)" : "Install")
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
-                .disabled(state.installBlockReason != nil)
+                .disabled(state.plan.disabledReason != nil)
 
                 Toggle("Launch after install", isOn: $state.launchAfterInstall)
-                    .disabled(state.isInstalling || state.selectedDevice?.backend == .iosDeploy)
-                    .help(state.selectedDevice?.backend == .iosDeploy
-                          ? "Needs devicectl; not available with ios-deploy (iOS 16 and earlier)."
-                          : "Open the app on the device after a successful install.")
+                    .disabled(state.isInstalling)
+                    .help("Open the app on each device after a successful install. Needs devicectl (not available with ios-deploy).")
 
-                if case .installing = state.phase {
-                    Button("Cancel Install", role: .cancel) {
-                        state.cancelInstall()
+                if state.isInstalling {
+                    Button("Cancel All", role: .cancel) {
+                        state.cancelAll()
                     }
-                } else if state.phase == .cancelling {
-                    Button("Cancelling…", role: .cancel) {}
-                        .disabled(true)
                 }
             }
 
-            if let reason = state.installBlockReason, !state.isInstalling {
+            if let reason = state.plan.disabledReason, !state.isInstalling {
                 Text(reason)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
 
-            InstallStatusView(phase: state.phase,
-                              isWiFi: state.activeInstallDevice?.connection == .wifi)
+            if let batch = state.batch {
+                ForEach(batch.jobs) { job in
+                    HStack(alignment: .top) {
+                        Text(job.device.name).bold()
+                        switch job.state {
+                        case .queued:
+                            Text("Waiting…").foregroundStyle(.secondary)
+                        case .skipped(let reason, _):
+                            Label("Skipped: \(reason)", systemImage: "forward.circle")
+                                .foregroundStyle(.secondary)
+                        case .active(let phase):
+                            InstallStatusView(phase: phase, isWiFi: job.device.connection == .wifi)
+                        }
+                        Spacer()
+                        if job.isBusy, job.phase != .cancelling {
+                            Button("Cancel") { state.cancelInstall(deviceID: job.id) }
+                        }
+                    }
+                }
+            }
 
             // Recent Apps section
             if !state.recentAppURLs.isEmpty {
@@ -257,7 +270,7 @@ struct ContentView: View {
                 } label: {
                     Label("Copy", systemImage: "doc.on.doc")
                 }
-                .disabled(state.logText.isEmpty)
+                .disabled(state.logLines.isEmpty)
                 Button("Clear") {
                     state.clearLog()
                 }
@@ -266,7 +279,7 @@ struct ContentView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(state.logText.isEmpty ? "No logs yet" : state.logText)
+                        Text(state.logLines.isEmpty ? "No logs yet" : state.visibleLogText)
                             .font(.system(.footnote, design: .monospaced))
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -281,8 +294,8 @@ struct ContentView: View {
                 .background(Color(NSColor.textBackgroundColor))
                 .cornerRadius(4)
                 // Auto-scroll to bottom when logText changes
-                .onChange(of: state.logText, {
-                    guard !state.logText.isEmpty else { return }
+                .onChange(of: state.logLines, {
+                    guard !state.logLines.isEmpty else { return }
                     // Defer to next runloop to avoid layout conflicts
                     DispatchQueue.main.async {
                         withAnimation(nil) {
@@ -304,10 +317,10 @@ struct DeviceRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             if isSelected {
-                Image(systemName: "checkmark.circle.fill")
+                Image(systemName: "checkmark.square.fill")
                     .imageScale(.small)
             } else {
-                Image(systemName: "circle")
+                Image(systemName: "square")
                     .imageScale(.small)
                     .opacity(0.3)
             }
