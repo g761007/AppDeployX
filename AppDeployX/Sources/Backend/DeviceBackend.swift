@@ -14,4 +14,6 @@ nonisolated protocol DeviceBackend: Sendable {
     func isAvailable() async -> Bool
     func listDevices(log: @escaping LogSink) async throws -> [Device]
     func install(appURL: URL, on device: Device, log: @escaping LogSink) async throws
+    var supportsLaunch: Bool { get }
+    func launch(bundleID: String, on device: Device, log: @escaping LogSink) async throws
 }

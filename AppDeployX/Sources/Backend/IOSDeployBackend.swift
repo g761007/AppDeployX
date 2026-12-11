@@ -35,6 +35,14 @@ nonisolated struct IOSDeployBackend: DeviceBackend {
         }
     }
 
+    /// Launching with ios-deploy needs the DeveloperDiskImage and lldb, which no longer work on iOS 17+.
+    var supportsLaunch: Bool { false }
+
+    func launch(bundleID: String, on device: Device, log: @escaping LogSink) async throws {
+        throw DeployError(kind: .unknown, title: "Launch after install needs devicectl",
+                          recovery: "Launch the app on the device by hand.", raw: "")
+    }
+
     private func run(_ arguments: [String], log: LogSink?) async throws -> ProcessResult {
         guard let url = executableURL else {
             throw DeployError(

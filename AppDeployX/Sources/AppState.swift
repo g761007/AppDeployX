@@ -21,6 +21,9 @@ class AppState: ObservableObject {
             }
         }
     }
+    @Published var launchAfterInstall: Bool = UserDefaults.standard.bool(forKey: "LaunchAfterInstall") {
+        didSet { UserDefaults.standard.set(launchAfterInstall, forKey: "LaunchAfterInstall") }
+    }
     @Published var logText: String = ""
     @Published var isRefreshing: Bool = false
     @Published private(set) var phase: InstallPhase = .idle
@@ -315,6 +318,9 @@ class AppState: ObservableObject {
             do {
                 try await backend.install(appURL: appURL, on: device, log: logSink)
                 send(.installSucceeded)
+                if case .succeeded = phase, launchAfterInstall, backend.supportsLaunch {
+                    await launch(appURL: appURL, on: device, with: backend)
+                }
             } catch {
                 if !didCancel { logFailure(error) }
                 send(.installFailed(error as? DeployError ?? DeployError(
@@ -322,6 +328,8 @@ class AppState: ObservableObject {
                     raw: error.localizedDescription)))
             }
             switch phase {
+            case .succeeded(_, _, .launched): appendLog("=== Install succeeded, app launched ===")
+            case .succeeded(_, _, .failed): appendLog("=== Install succeeded, launch failed ===")
             case .succeeded: appendLog("=== Install succeeded ===")
             case .cancelled: appendLog("=== Install cancelled ===")
             default: appendLog("=== Install failed ===")
@@ -331,10 +339,25 @@ class AppState: ObservableObject {
         }
     }
 
+    private func launch(appURL: URL, on device: Device, with backend: any DeviceBackend) async {
+        send(.launchStarted)
+        do {
+            let info = try AppBundleInfo.read(appURL: appURL)
+            appendLog("Launching \(info.bundleIdentifier)…")
+            try await backend.launch(bundleID: info.bundleIdentifier, on: device, log: logSink)
+            send(.launchSucceeded)
+        } catch {
+            logFailure(error)
+            send(.launchFailed(error as? DeployError ?? DeployError(
+                kind: .unknown, title: "Launch failed", recovery: "Launch the app on the device by hand.",
+                raw: error.localizedDescription)))
+        }
+    }
+
     // MARK: - Cancel Install
 
     func cancelInstall() {
-        guard phase.isBusy, let installTask else {
+        guard phase.isBusy, phase != .cancelling, let installTask else {
             appendLog("No installation in progress to cancel.")
             return
         }

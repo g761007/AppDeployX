@@ -47,6 +47,19 @@ nonisolated struct DevicectlBackend: DeviceBackend {
         throw Self.failure(from: json.flatMap(Self.errorInfo), result: result, device: device)
     }
 
+    var supportsLaunch: Bool { true }
+
+    func launch(bundleID: String, on device: Device, log: @escaping LogSink) async throws {
+        var arguments = ["device", "process", "launch", "--device", device.id, "--terminate-existing", bundleID]
+        if device.connection == .wifi {
+            arguments += ["--timeout", "60"]
+        }
+        let (result, json) = try await runWithJSON(arguments, log: log)
+        if let json, Self.outcome(of: json) == "success" { return }
+        throw ErrorTranslator.translate(devicectl: json.flatMap(Self.errorInfo), output: json == nil ? result.output : "",
+                                        device: device, fallbackTitle: "Launch failed")
+    }
+
     /// Opens the connection to an on-demand Wi-Fi device so an unreachable device fails fast
     /// with a clear message instead of a slow install failure.
     private func connectOverWiFi(_ device: Device, log: @escaping LogSink) async throws {

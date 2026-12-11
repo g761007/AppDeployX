@@ -163,11 +163,19 @@ struct ContentView: View {
                 .keyboardShortcut(.defaultAction)
                 .disabled(state.installBlockReason != nil)
 
-                if state.isInstalling {
-                    Button(state.phase == .cancelling ? "Cancelling…" : "Cancel Install", role: .cancel) {
+                Toggle("Launch after install", isOn: $state.launchAfterInstall)
+                    .disabled(state.isInstalling || state.selectedDevice?.backend == .iosDeploy)
+                    .help(state.selectedDevice?.backend == .iosDeploy
+                          ? "Needs devicectl; not available with ios-deploy (iOS 16 and earlier)."
+                          : "Open the app on the device after a successful install.")
+
+                if case .installing = state.phase {
+                    Button("Cancel Install", role: .cancel) {
                         state.cancelInstall()
                     }
-                    .disabled(state.phase == .cancelling)
+                } else if state.phase == .cancelling {
+                    Button("Cancelling…", role: .cancel) {}
+                        .disabled(true)
                 }
             }
 
@@ -377,10 +385,24 @@ struct InstallStatusView: View {
                 ProgressView().controlSize(.small)
                 Text("Cancelling…")
             }
-        case .succeeded(let device, let date):
-            Label("Installed on \(device) · \(date.formatted(date: .omitted, time: .shortened))",
-                  systemImage: "checkmark.circle.fill")
-                .foregroundStyle(.green)
+        case .launching(let device):
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small)
+                Text("Installed. Launching on \(device)…")
+            }
+        case .succeeded(let device, let date, let launch):
+            VStack(alignment: .leading, spacing: 2) {
+                Label("\(launch == .launched ? "Installed and launched" : "Installed") on \(device) · \(date.formatted(date: .omitted, time: .shortened))",
+                      systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                if case .failed(let error) = launch {
+                    Label("Launch failed: \(error.title)", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text(error.recovery)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
         case .failed(let error, _):
             VStack(alignment: .leading, spacing: 2) {
                 Label(error.title, systemImage: "xmark.octagon.fill")
