@@ -23,7 +23,6 @@ struct ContentView: View {
                 // Left side: device list
                 deviceListView()
                     .frame(minWidth: 250)
-                    .border(Color.gray.opacity(0.3))
                 
                 // Divider
                 Divider()
@@ -31,7 +30,6 @@ struct ContentView: View {
                 // Right side: App selection + installation
                 appInstallView()
                     .frame(minWidth: 400)
-                    .border(Color.gray.opacity(0.3))
             }
             .frame(maxHeight: .infinity)
             
