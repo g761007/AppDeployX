@@ -26,13 +26,13 @@ struct TraditionalChineseStatusTests {
 
     /// Positional arguments keep their meaning when the Chinese sentence reorders them.
     @Test func retryWithANewBuildReadsLikeTheSpec() throws {
-        let format = try zh("%@ was just built (%@). The last batch was (%@): retrying installs %@.")
-        #expect(String(format: format, "Lumen", "319", "318", "319") == "Lumen 剛建置 (319)。上一批是 (318)：重試會改裝 319。")
+        let format = try zh("New build %@: Retry installs it, not %@")
+        #expect(String(format: format, "319", "318") == "剛建置 319：重試會改裝它，不是上一批的 318")
     }
 
     /// The empty state's title and its status line must not read the same (they did: "選 App → 選手機" twice).
     @Test func emptyStateTitleAndStatusDiffer() throws {
-        #expect(try zh("Choose an app → choose devices") != zh("Choose an app, then choose devices."))
+        #expect(try zh("Choose an app → choose devices") != zh("Choose an app, then choose devices"))
     }
 
     @Test func countsReadLikeTheSpec() throws {
@@ -57,12 +57,15 @@ struct EnglishPluralTests {
                 == "Last batch: Quill · 3 devices (from AppDeployX 1.2, no results)")
     }
 
-    /// "Install updates all 2" read badly; two devices are "both".
-    @Test func mixedBuildsSaysBothForTwoDevices() {
-        #expect(UIText.mixedBuilds(stillOld: "Test B", old: "318", total: 2, new: "319")
-                == "Test B still on (318). Install updates both to 319.")
-        #expect(UIText.mixedBuilds(stillOld: "Test B and Test C", old: "318", total: 3, new: "319")
-                == "Test B and Test C still on (318). Install updates all 3 to 319.")
+    /// Only the devices still on the old build change ("both" was wrong: A was already on 319).
+    @Test func mixedBuildsNamesOnlyTheDevicesStillOnTheOldBuild() {
+        #expect(UIText.mixedBuilds(stillOld: ["Test B"], old: "318", new: "319") == "Test B is on 318: Install updates it to 319")
+        #expect(UIText.mixedBuilds(stillOld: ["Test B", "Test C"], old: "318", new: "319")
+                == "Test B and Test C are on 318: Install updates them to 319")
+    }
+
+    @Test func importCountsUseThePluralRule() {
+        #expect(UIText.imported(groups: 1, apps: 3) == "Imported from AppDeployX: 1 group, 3 apps")
     }
 }
 

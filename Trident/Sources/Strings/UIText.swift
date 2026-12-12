@@ -15,59 +15,56 @@ nonisolated enum UIText {
         names.formatted(.list(type: .and))
     }
 
-    // MARK: Status line — level 1: why Install is unavailable
+    // MARK: Status line (line 2). English messages stay about 45 characters or less with typical
+    // names (design QA T48), so they fit at 900 pt; no sentence-final period.
 
-    static var noApp: String { String(localized: "Choose an app, then choose devices.") }
-    static func buildMissing(_ app: String) -> String {
-        String(localized: "Can't find a build of \(app). It may have been cleaned, or built to another folder. Install comes back when a build appears.")
-    }
+    // Why Install is unavailable.
+
+    static var noApp: String { String(localized: "Choose an app, then choose devices") }
+    static func buildMissing(_ app: String) -> String { String(localized: "No build of \(app) found") }
     static var chooseAppAction: String { String(localized: "Choose .app…") + " ⌘O" }
-    static var buildUnreadable: String { String(localized: "The build is still being written. Wait a moment.") }
-    static func neverInstalled(_ app: String) -> String {
-        String(localized: "\(app) hasn't been installed yet, so nothing is checked. Check the devices to install to, then press Install; they will be remembered.")
-    }
-    static var noneChecked: String { String(localized: "Check at least one device.") }
-    static func allOffline(_ names: String) -> String {
-        String(localized: "\(names) not connected. Connect to install.")
-    }
-    static var allBlocked: String { String(localized: "None of the checked devices can install now. See the note in each row.") }
-    static var busyThisApp: String { String(localized: "Installing. Wait for it to finish, or Cancel All (⌘.).") }
-    static func busyOtherApp(_ app: String) -> String {
-        String(localized: "\(app) is installing. Install is available when it finishes.")
-    }
+    static var buildUnreadable: String { String(localized: "Build still being written: wait a moment") }
+    static func neverInstalled(_ app: String) -> String { String(localized: "\(app) not installed yet: check devices") }
+    static var noneChecked: String { String(localized: "Check at least one device") }
+    static func allOffline(_ names: String) -> String { String(localized: "\(names) not connected: connect to install") }
+    static var allBlocked: String { String(localized: "No checked device can install: see the rows") }
+    static var busyThisApp: String { String(localized: "Installing: wait, or Cancel All (⌘.)") }
+    static func busyOtherApp(_ app: String) -> String { String(localized: "\(app) is installing: wait for it") }
 
-    // MARK: Level 2: devices that will be skipped or failed
+    // Failures and skipped devices.
 
+    /// One failed device, with the reason its row shows ("Test A is locked").
+    static func failedOne(reason: String) -> String { String(localized: "\(reason): see the row, then Retry") }
+    static func failed(_ names: String) -> String { String(localized: "\(names) failed: see the rows") }
     static func someOffline(_ names: String) -> String { String(localized: "\(names) not connected · will be skipped") }
     static func preflightSkipped(_ names: String) -> String { String(localized: "\(names) stopped by the preflight check") }
-    static func failed(_ names: String) -> String { String(localized: "\(names) failed: see the row, then Retry") }
 
-    // MARK: Level 3: the build changed
+    // The build changed.
 
-    static func retryNewBuild(app: String, new: String, old: String) -> String {
-        String(localized: "\(app) was just built (\(new)). The last batch was (\(old)): retrying installs \(new).")
+    static func retryNewBuild(new: String, old: String) -> String {
+        String(localized: "New build \(new): Retry installs it, not \(old)")
     }
-    static func overrideResumed(app: String, new: String, device: String, old: String) -> String {
-        String(localized: "\(app) was just built (\(new)) · Install Anyway on \(device) was for \(old) only; the check is back on")
+    static func overrideResumed(new: String, device: String) -> String {
+        String(localized: "Build \(new): Install Anyway for \(device) ended")
     }
-    static func mixedBuilds(stillOld: String, old: String, total: Int, new: String) -> String {
-        if total == 2 { return String(localized: "\(stillOld) still on (\(old)). Install updates both to \(new).") }
-        return String(localized: "\(stillOld) still on (\(old)). Install updates all \(total) to \(new).")
+    /// Devices of a mixed batch still on the older build (AF07).
+    static func mixedBuilds(stillOld: [String], old: String, new: String) -> String {
+        if stillOld.count == 1 { return String(localized: "\(stillOld[0]) is on \(old): Install updates it to \(new)") }
+        return String(localized: "\(names(stillOld)) are on \(old): Install updates them to \(new)")
     }
 
-    // MARK: Level 4: information
+    // Information.
 
     static func justBuilt(_ build: String) -> String { String(localized: "Just built (\(build))") }
     static func newerBuildElsewhere(configuration: String, build: String) -> String {
         String(localized: "A newer \(configuration) build (\(build)) is available")
     }
     static var switchAction: String { String(localized: "Switch") }
-    static func groupUsedForOtherApp(otherApp: String, currentApp: String) -> String {
-        String(localized: "This group last installed \(otherApp). To install \(currentApp) anyway, just press Install.")
-    }
+    static func groupUsedForOtherApp(_ otherApp: String) -> String { String(localized: "Group last used for \(otherApp)") }
     static func switchToAppAction(_ app: String) -> String { String(localized: "Switch to \(app)") }
     static func imported(groups: Int, apps: Int) -> String {
-        String(localized: "Imported from AppDeployX: \(groups) groups, \(apps) apps")
+        let g = String(localized: "\(groups) groups"), a = String(localized: "\(apps) apps")
+        return String(localized: "Imported from AppDeployX: \(g), \(a)")
     }
 
     // MARK: VoiceOver announcements (spec §6)
@@ -82,19 +79,20 @@ nonisolated enum UIText {
     // MARK: Empty ⌘ number (shown alone for about 4 seconds)
 
     static func emptySlot(_ slot: Int, removed: String) -> String {
-        String(localized: "⌘\(slot) has no app (\(removed) was removed) · not switched, targets unchanged")
+        String(localized: "⌘\(slot) is empty (\(removed) removed) · no change")
     }
     static func unusedSlot(_ slot: Int) -> String {
-        String(localized: "⌘\(slot) has no app · not switched, targets unchanged")
+        String(localized: "⌘\(slot) has no app · no change")
     }
 
     // MARK: Device table header
 
-    static func basisLastBatch(_ app: String) -> String { String(localized: "Based on \(app)'s last batch") }
-    static func basisMatchingGroup(_ group: String) -> String { String(localized: "(= group \(group))") }
+    /// The page title already names the app, so the header does not (design QA T48).
+    static var basisLastBatch: String { String(localized: "From last batch") }
+    static func basisMatchingGroup(_ group: String) -> String { String(localized: "(group \(group))") }
     static func basisGroup(_ group: String) -> String { String(localized: "Group \(group)") }
     static var basisEdited: String { String(localized: "Edited") }
-    static func revertTo(_ app: String) -> String { String(localized: "Revert to \(app)'s last batch") }
+    static var revertToLastBatch: String { String(localized: "Revert to last batch") }
     static var revertToGroup: String { String(localized: "Revert to the group") }
 
     /// Header counts when the app has no build: nothing can install (AF10).

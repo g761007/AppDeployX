@@ -93,13 +93,13 @@ extension AppState {
         pageBatch.map { TargetCounts.batch($0, offline: batchOfflineIDs.count) }
     }
 
-    /// "Based on Lumen's last batch (= group QA)", "Group QA" or nil.
+    /// "From last batch (group QA)", "Group QA" or nil.
     var basisText: String? {
-        guard let app = currentAppName else { return nil }
+        guard currentAppName != nil else { return nil }
         switch selection.basis {
         case .none: return nil
         case .lastBatch(let groupID):
-            let base = UIText.basisLastBatch(app)
+            let base = UIText.basisLastBatch
             guard let name = groups.first(where: { $0.id == groupID })?.name else { return base }
             return base + " " + UIText.basisMatchingGroup(name)
         case .group(let id):
@@ -107,17 +107,17 @@ extension AppState {
         }
     }
 
-    /// "Revert to Lumen's last batch" while the checks were edited by hand.
+    /// "Revert to last batch" while the checks were edited by hand.
     var revertTitle: String? {
-        guard let app = currentAppName else { return nil }
+        guard currentAppName != nil else { return nil }
         if !selection.isEdited {
             // A group picked as it is, when this app has a last batch to go back to (M9, AF13).
             guard case .group = selection.basis, let id = currentBundleID, records[id] != nil else { return nil }
-            return UIText.revertTo(app)
+            return UIText.revertToLastBatch
         }
         if case .group = selection.basis { return UIText.revertToGroup }
         if case .none = selection.basis { return nil }
-        return UIText.revertTo(app)
+        return UIText.revertToLastBatch
     }
 
     // MARK: Status line
@@ -138,7 +138,12 @@ extension AppState {
         let skipped = Set(plan.jobs.filter { if case .skipped = $0.state { return true }; return false }.map(\.id))
         c.blockedNames = rows.filter { skipped.contains($0.id) }.map(\.name)
         if let batch = pageBatch {
-            c.failedNames = batch.jobs.filter { if case .failed = $0.phase { return true }; return false }.map(\.device.name)
+            let failed = batch.jobs.compactMap { job -> (name: String, reason: String)? in
+                if case .failed(let error, _) = job.phase { return (job.device.name, error.title) }
+                return nil
+            }
+            c.failedNames = failed.map(\.name)
+            if failed.count == 1 { c.failedReason = failed[0].reason }
             if case .newBuild(let build) = retryPlan, !c.failedNames.isEmpty {
                 c.retryNewBuild = (build.buildNumber ?? "?", batch.app?.build ?? "?")
             }
@@ -149,7 +154,7 @@ extension AppState {
         }
         if let record = currentRecord, record.hasMixedBuilds, let newest = record.installedBuilds.last {
             let stillOld = record.results.filter { $0.outcome == .installed && $0.buildNumber != newest.build }
-            c.mixedBuilds = (stillOld.map(\.deviceName), stillOld.first?.buildNumber ?? "?", record.results.count, newest.build)
+            c.mixedBuilds = (stillOld.map(\.deviceName), stillOld.first?.buildNumber ?? "?", newest.build)
         }
         if justBuilt, case .ready(let b) = buildState { c.justBuilt = b }
         if let newer = newerBuildElsewhere {

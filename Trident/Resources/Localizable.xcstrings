@@ -13,6 +13,16 @@
     "%@ %@ →" : {
       "shouldTranslate" : false
     },
+    "%@ are on %@: Install updates them to %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 還是 %2$@：按「安裝」會都更新到 %3$@"
+          }
+        }
+      }
+    },
     "%@ can't accept installs right now. Unlock it and refresh, or install ios-deploy for older iOS versions." : {
       "localizations" : {
         "zh-Hant" : {
@@ -33,22 +43,12 @@
         }
       }
     },
-    "%@ failed: see the row, then Retry" : {
+    "%@ failed: see the rows" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 失敗：依該列說明處理後重試"
-          }
-        }
-      }
-    },
-    "%@ hasn't been installed yet, so nothing is checked. Check the devices to install to, then press Install; they will be remembered." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 還沒裝過，所以沒有自動勾選。勾選要裝的手機後按「安裝」，之後會記住。"
+            "value" : "%@ 失敗：依各列說明處理後重試"
           }
         }
       }
@@ -63,7 +63,7 @@
         }
       }
     },
-    "%@ is installing. Install is available when it finishes." : {
+    "%@ is installing: wait for it" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -103,6 +103,16 @@
         }
       }
     },
+    "%@ is on %@: Install updates it to %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 還是 %2$@：按「安裝」會更新到 %3$@"
+          }
+        }
+      }
+    },
     "%@ not connected · will be skipped" : {
       "localizations" : {
         "zh-Hant" : {
@@ -113,7 +123,7 @@
         }
       }
     },
-    "%@ not connected. Connect to install." : {
+    "%@ not connected: connect to install" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -123,22 +133,12 @@
         }
       }
     },
-    "%@ still on (%@). Install updates all %lld to %@." : {
+    "%@ not installed yet: check devices" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ 還是 (%2$@)。按「安裝」會把 %3$lld 台都更新到 %4$@。"
-          }
-        }
-      }
-    },
-    "%@ still on (%@). Install updates both to %@." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 還是 (%2$@)。按「安裝」會把 2 台都更新到 %3$@。"
+            "value" : "%@ 還沒裝過，所以沒有自動勾選。勾選要裝的手機後按「安裝」，之後會記住。"
           }
         }
       }
@@ -149,26 +149,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 被預檢擋下"
-          }
-        }
-      }
-    },
-    "%@ was just built (%@) · Install Anyway on %@ was for %@ only; the check is back on" : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 剛建置 (%2$@) · %3$@ 的「仍要安裝」只對 %4$@，已恢復檢查"
-          }
-        }
-      }
-    },
-    "%@ was just built (%@). The last batch was (%@): retrying installs %@." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 剛建置 (%2$@)。上一批是 (%3$@)：重試會改裝 %4$@。"
           }
         }
       }
@@ -249,8 +229,46 @@
         }
       }
     },
+    "%@: see the row, then Retry" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@：依該列說明處理後重試"
+          }
+        }
+      }
+    },
     "%lld" : {
       "shouldTranslate" : false
+    },
+    "%lld apps" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個 App"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld app"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apps"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld cancelled" : {
       "localizations" : {
@@ -358,6 +376,34 @@
         }
       }
     },
+    "%lld groups" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個群組"
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld group"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld groups"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld installed" : {
       "localizations" : {
         "zh-Hant" : {
@@ -398,22 +444,22 @@
         }
       }
     },
-    "(= group %@)" : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（＝群組 %@）"
-          }
-        }
-      }
-    },
     "(Wi-Fi can take minutes)" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "（Wi-Fi 可能要幾分鐘）"
+          }
+        }
+      }
+    },
+    "(group %@)" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（＝群組 %@）"
           }
         }
       }
@@ -518,16 +564,6 @@
         }
       }
     },
-    "Based on %@'s last batch" : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依 %@ 上一批"
-          }
-        }
-      }
-    },
     "Build %@" : {
       "localizations" : {
         "zh-Hant" : {
@@ -544,6 +580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Build %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Build %@: Install Anyway for %@ ended" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛建置 %1$@ · %2$@ 的「仍要安裝」已失效，已恢復檢查"
           }
         }
       }
@@ -588,6 +634,16 @@
         }
       }
     },
+    "Build still being written: wait a moment" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "build 正在寫入，請稍候。"
+          }
+        }
+      }
+    },
     "Build: %@ %@, click to choose another build" : {
       "localizations" : {
         "zh-Hant" : {
@@ -604,16 +660,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 的 build"
-          }
-        }
-      }
-    },
-    "Can't find a build of %@. It may have been cleaned, or built to another folder. Install comes back when a build appears." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找不到 %@ 的 build：可能已被清掉，或建置到別的資料夾。建置完成後會自動恢復。"
           }
         }
       }
@@ -684,6 +730,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "逐支勾選"
+          }
+        }
+      }
+    },
+    "Check at least one device" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請至少勾選一支手機。"
           }
         }
       }
@@ -778,7 +834,7 @@
         }
       }
     },
-    "Choose an app, then choose devices." : {
+    "Choose an app, then choose devices" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -988,12 +1044,32 @@
         }
       }
     },
+    "From last batch" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依上一批"
+          }
+        }
+      }
+    },
     "Group %@" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "群組 %@"
+          }
+        }
+      }
+    },
+    "Group last used for %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這組上次裝的是 %@"
           }
         }
       }
@@ -1018,12 +1094,12 @@
         }
       }
     },
-    "Imported from AppDeployX: %lld groups, %lld apps" : {
+    "Imported from AppDeployX: %@, %@" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已從 AppDeployX 匯入 %1$lld 個群組、%2$lld 個 App"
+            "value" : "已從 AppDeployX 匯入 %1$@、%2$@"
           }
         }
       }
@@ -1184,7 +1260,7 @@
         }
       }
     },
-    "Installing. Wait for it to finish, or Cancel All (⌘.)." : {
+    "Installing: wait, or Cancel All (⌘.)" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -1354,12 +1430,42 @@
         }
       }
     },
+    "New build %@: Retry installs it, not %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛建置 %1$@：重試會改裝它，不是上一批的 %2$@"
+          }
+        }
+      }
+    },
     "No apps yet. Build one in Xcode, or drop an .app here." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有 App。在 Xcode 建置一次，或把 .app 拖進來。"
+          }
+        }
+      }
+    },
+    "No build of %@ found" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 %@ 的 build：可能已被清掉，或建置到別的資料夾。建置完成後會自動恢復。"
+          }
+        }
+      }
+    },
+    "No checked device can install: see the rows" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "勾選的手機目前都不能安裝，請看各列的說明。"
           }
         }
       }
@@ -1390,16 +1496,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有 Log"
-          }
-        }
-      }
-    },
-    "None of the checked devices can install now. See the note in each row." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "勾選的手機目前都不能安裝，請看各列的說明。"
           }
         }
       }
@@ -1664,12 +1760,12 @@
         }
       }
     },
-    "Revert to %@'s last batch" : {
+    "Revert to last batch" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還原成 %@ 上一批"
+            "value" : "還原成上一批"
           }
         }
       }
@@ -1824,16 +1920,6 @@
         }
       }
     },
-    "The build is still being written. Wait a moment." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "build 正在寫入，請稍候。"
-          }
-        }
-      }
-    },
     "The provisioning profile or signing certificate has expired" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1870,16 +1956,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個 build 的描述檔不包含 %@"
-          }
-        }
-      }
-    },
-    "This group last installed %@. To install %@ anyway, just press Install." : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這組上次裝的是 %1$@。仍要裝 %2$@ 就直接按「安裝」。"
           }
         }
       }
@@ -2047,22 +2123,22 @@
     "⌘%lld" : {
       "shouldTranslate" : false
     },
-    "⌘%lld has no app (%@ was removed) · not switched, targets unchanged" : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "⌘%1$lld 沒有對應的 App（%2$@ 已移除）· 沒有切換，目標不變"
-          }
-        }
-      }
-    },
-    "⌘%lld has no app · not switched, targets unchanged" : {
+    "⌘%lld has no app · no change" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "⌘%lld 沒有對應的 App · 沒有切換，目標不變"
+          }
+        }
+      }
+    },
+    "⌘%lld is empty (%@ removed) · no change" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘%1$lld 沒有對應的 App（%2$@ 已移除）· 沒有切換，目標不變"
           }
         }
       }

@@ -37,6 +37,32 @@ struct StatusLineTests {
         #expect(StatusLine.compose(short).fullText == "A · D · i")
     }
 
+    /// English joins the same way: a sentence-final "." is dropped before " · ", but not "⌘.".
+    @Test func englishSentencesAreJoinedWithoutTheFullStop() {
+        let composed = StatusLine.compose([item(.blocking, "Installing: wait, or Cancel All (⌘.)"),
+                                           item(.skipped, "Test D is old."), item(.info, "Just built (319).")])
+        #expect(composed.fullText == "Installing: wait, or Cancel All (⌘.) · Test D is old · Just built (319).")
+    }
+
+    /// Design QA T48: every English line-2 message fits about 45 characters with typical names,
+    /// so it is not cut at 900 pt (action links such as "Switch to Tidepool" are not counted).
+    @Test func englishMessagesAreShort() {
+        let messages = [
+            UIText.noApp, UIText.buildMissing("Orbit Notes"), UIText.buildUnreadable, UIText.neverInstalled("Orbit Notes"),
+            UIText.noneChecked, UIText.allOffline("Test C"), UIText.allBlocked, UIText.busyThisApp,
+            UIText.busyOtherApp("Orbit Notes"), UIText.failedOne(reason: "Test A is locked"), UIText.failed("Test A and Test B"),
+            UIText.someOffline("Test D"), UIText.preflightSkipped("Test D"), UIText.retryNewBuild(new: "319", old: "318"),
+            UIText.overrideResumed(new: "319", device: "Test D"), UIText.mixedBuilds(stillOld: ["Test B"], old: "318", new: "319"),
+            UIText.justBuilt("319"), UIText.newerBuildElsewhere(configuration: "Release", build: "320"),
+            UIText.groupUsedForOtherApp("Orbit Notes"), UIText.imported(groups: 2, apps: 3),
+            UIText.emptySlot(3, removed: "Orbit Notes"), UIText.unusedSlot(9),
+        ]
+        for m in messages {
+            #expect(m.count <= 45, "\(m.count) characters: \(m)")
+            #expect(!m.hasSuffix("."), "ends with a period: \(m)")
+        }
+    }
+
     /// zh-Hant: no "。 ·" where two sentences are joined; the last one keeps its "。".
     @Test func chineseSentencesAreJoinedWithoutTheFullStop() {
         let composed = StatusLine.compose([item(.decision, "Lumen 剛建置 (319)。上一批是 (318)：重試會改裝 319。"),
@@ -57,7 +83,7 @@ struct StatusLineTests {
             $0.build = .ready(buildNumber: "319"); $0.checkedCount = 3; $0.willInstall = 2
             $0.blockedNames = ["Test D"]; $0.resumedOverrides = [("Test D", "318")]; $0.justBuilt = "319" }))
         #expect(composed.items.map(\.text) == [
-            "Lumen was just built (319) · Install Anyway on Test D was for 318 only; the check is back on",
+            "Build 319: Install Anyway for Test D ended",
             "Test D stopped by the preflight check"])
     }
 
@@ -68,21 +94,25 @@ struct StatusLineTests {
             $0.groupOtherApp = ("Tidepool", "com.example.tidepool") }))
         #expect(composed.items.map(\.level) == [.decision, .skipped, .info])
         #expect(composed.items.first?.action == .switchApp(bundleID: "com.example.tidepool"))
-        #expect(composed.items.first?.text == "This group last installed Tidepool. To install Lumen anyway, just press Install.")
+        #expect(composed.items.first?.text == "Group last used for Tidepool")
+        #expect(composed.items.first?.actionTitle == "Switch to Tidepool")
     }
 
     /// AF05: a failure and its next step come before the preflight-skipped name.
     @Test func af05FailureComesBeforeThePreflightName() {
         let composed = StatusLine.compose(StatusLine.items(context {
             $0.checkedCount = 3; $0.willInstall = 2; $0.failedNames = ["Test A"]; $0.blockedNames = ["Test D"] }))
-        #expect(composed.items.map(\.text) == ["Test A failed: see the row, then Retry", "Test D stopped by the preflight check"])
+        #expect(composed.items.map(\.text) == ["Test A failed: see the rows", "Test D stopped by the preflight check"])
+        // With the row's reason (AF05): "Test A is locked: see the row, then Retry".
+        let withReason = StatusLine.items(context { $0.failedNames = ["Test A"]; $0.failedReason = "Test A is locked" })
+        #expect(withReason.first?.text == "Test A is locked: see the row, then Retry")
     }
 
     @Test func theEmptySlotMessageIsShownAlone() throws {
         let slot = try #require(StatusLine.emptySlotItem(slot: 3, resolution: .empty(removedName: "Orbit Notes")))
         let composed = StatusLine.compose([item(.blocking, "x"), item(.info, "y")], transient: slot)
         #expect(composed.items == [slot])
-        #expect(slot.text == "⌘3 has no app (Orbit Notes was removed) · not switched, targets unchanged")
+        #expect(slot.text == "⌘3 is empty (Orbit Notes removed) · no change")
         #expect(StatusLine.emptySlotItem(slot: 1, resolution: .app(bundleID: "x")) == nil)
     }
 
@@ -91,7 +121,7 @@ struct StatusLineTests {
     @Test func s7NeverInstalledExplainsWhyNothingIsChecked() {
         let items = StatusLine.items(context { $0.checkedCount = 0; $0.willInstall = 0; $0.neverInstalled = true })
         #expect(items.map(\.level) == [.blocking])
-        #expect(items[0].text.hasPrefix("Lumen hasn't been installed yet"))
+        #expect(items[0].text == "Lumen not installed yet: check devices")
     }
 
     @Test func s3OfflineDevicesAreNamedInOneMergedItem() {
@@ -105,38 +135,38 @@ struct StatusLineTests {
     @Test func s3AllCheckedOfflineIsTheBlockingReasonNotAlsoAWarning() {
         let items = StatusLine.items(context { $0.checkedCount = 1; $0.willInstall = 0; $0.offlineNames = ["Test C"] })
         #expect(items.map(\.level) == [.blocking])
-        #expect(items[0].text == "Test C not connected. Connect to install.")
+        #expect(items[0].text == "Test C not connected: connect to install")
     }
 
     @Test func s4AnotherAppsBatchDisablesInstallHere() {
         let items = StatusLine.items(context { $0.otherAppInstalling = "Tidepool" })
         #expect(items.first?.level == .blocking)
-        #expect(items.first?.text == "Tidepool is installing. Install is available when it finishes.")
+        #expect(items.first?.text == "Tidepool is installing: wait for it")
     }
 
     @Test func s5RetryWithANewBuildSaysSoBeforeRetrying() {
         let items = StatusLine.items(context { $0.build = .ready(buildNumber: "319"); $0.retryNewBuild = ("319", "318"); $0.justBuilt = "319"; $0.failedNames = ["Test A"] })
         #expect(items.map(\.level) == [.decision])       // "just built" is not repeated
-        #expect(items[0].text == "Lumen was just built (319). The last batch was (318): retrying installs 319.")
+        #expect(items[0].text == "New build 319: Retry installs it, not 318")
         // It replaces the plain "failed" message and comes before other skipped devices.
         let both = StatusLine.compose(StatusLine.items(context {
             $0.retryNewBuild = ("319", "318"); $0.failedNames = ["Test A"]; $0.checkedCount = 3; $0.blockedNames = ["Test D"] }))
-        #expect(both.items.first?.text.hasPrefix("Lumen was just built (319)") == true)
+        #expect(both.items.first?.text.hasPrefix("New build 319") == true)
         #expect(both.items.dropFirst().map(\.text) == ["Test D stopped by the preflight check"])
     }
 
     @Test func s6ResumedCheckNamesTheDeviceAndTheOldBuild() {
         let items = StatusLine.items(context { $0.build = .ready(buildNumber: "319"); $0.resumedOverrides = [("Test D", "318")] })
         #expect(items.map(\.level) == [.decision])
-        #expect(items[0].text == "Lumen was just built (319) · Install Anyway on Test D was for 318 only; the check is back on")
+        #expect(items[0].text == "Build 319: Install Anyway for Test D ended")
     }
 
     /// AF07: devices still on the old build after a retry are an orange warning (line starts with ⚠).
     @Test func af07MixedBuildsIsAWarning() {
         let composed = StatusLine.compose(StatusLine.items(context {
-            $0.build = .ready(buildNumber: "319"); $0.mixedBuilds = (["Test B"], "318", 2, "319") }))
+            $0.build = .ready(buildNumber: "319"); $0.mixedBuilds = (["Test B"], "318", "319") }))
         #expect(composed.isWarning)
-        #expect(composed.items.map(\.text) == ["Test B still on (318). Install updates both to 319."])
+        #expect(composed.items.map(\.text) == ["Test B is on 318: Install updates it to 319"])
     }
 
     @Test func s1JustBuiltIsGreyInformation() {
@@ -159,7 +189,7 @@ struct StatusLineTests {
 
     @Test func noAppChosenIsTheOnlyMessage() {
         let items = StatusLine.items(StatusContext(appName: nil, offlineNames: ["Test C"]))
-        #expect(items.map(\.text) == ["Choose an app, then choose devices."])
+        #expect(items.map(\.text) == ["Choose an app, then choose devices"])
     }
 
     @Test func countsReadTheSameWayEverywhere() {

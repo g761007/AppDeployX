@@ -47,11 +47,12 @@ nonisolated struct ComposedStatus: Equatable, Sendable {
     /// Any item is a warning: the whole line is orange and starts with one ⚠.
     var isWarning: Bool
 
-    /// The whole line as plain text, for the tooltip and VoiceOver. A Chinese sentence's "。"
+    /// The whole line as plain text, for the tooltip and VoiceOver. A sentence-final "。" or "."
     /// is dropped before the " · " separator ("…改裝 319 · 測試機…", not "…319。 · 測試機…").
     var fullText: String {
         items.enumerated().map { i, item in
-            i < items.count - 1 && item.text.hasSuffix("。") ? String(item.text.dropLast()) : item.text
+            let endsSentence = item.text.hasSuffix("。") || (item.text.hasSuffix(".") && !item.text.hasSuffix("⌘."))
+            return i < items.count - 1 && endsSentence ? String(item.text.dropLast()) : item.text
         }.joined(separator: " · ")
     }
 }
@@ -78,12 +79,14 @@ nonisolated struct StatusContext: Sendable {
     /// Checked devices stopped by a device problem or preflight, in table order.
     var blockedNames: [String] = []
     var failedNames: [String] = []
+    /// The row's reason when exactly one device failed ("Test A is locked").
+    var failedReason: String?
     /// Retry would install a newer build: (new, old) build numbers (S5).
     var retryNewBuild: (new: String, old: String)?
     /// Devices whose Install Anyway was for an older build (S6).
     var resumedOverrides: [(device: String, old: String)] = []
     /// After a retry with a new build: devices still on the old one (AF07).
-    var mixedBuilds: (stillOld: [String], old: String, total: Int, new: String)?
+    var mixedBuilds: (stillOld: [String], old: String, new: String)?
     var justBuilt: String?
     var newerBuildElsewhere: (configuration: String, build: String, path: String)?
     /// The chosen group was last used for another app (AF13).
@@ -140,9 +143,13 @@ nonisolated enum StatusLine {
         let allOfflineShown = c.willInstall == 0 && c.checkedCount > 0 && c.offlineNames.count == c.checkedCount
         // Retrying would install a newer build (S5): a decision, said first, instead of the plain "failed".
         if let r = c.retryNewBuild {
-            add(.decision, warning: true, UIText.retryNewBuild(app: app, new: r.new, old: r.old), order: 0)
+            add(.decision, warning: true, UIText.retryNewBuild(new: r.new, old: r.old), order: 0)
         } else if !c.failedNames.isEmpty && !c.isInstalling {
-            add(.failure, warning: true, UIText.failed(UIText.names(c.failedNames)))
+            if c.failedNames.count == 1, let reason = c.failedReason {
+                add(.failure, warning: true, UIText.failedOne(reason: reason))
+            } else {
+                add(.failure, warning: true, UIText.failed(UIText.names(c.failedNames)))
+            }
         }
         if !c.offlineNames.isEmpty && !allOfflineShown {
             add(.skipped, warning: true, UIText.someOffline(UIText.names(c.offlineNames)), order: 0)
@@ -154,15 +161,15 @@ nonisolated enum StatusLine {
         // The build changed (S6 resumed check, mixed builds after a retry).
         for (i, o) in c.resumedOverrides.enumerated() {
             let new = { if case .ready(let b) = c.build { return b }; return "" }()
-            add(.decision, warning: true, UIText.overrideResumed(app: app, new: new, device: o.device, old: o.old), order: 1 + i)
+            add(.decision, warning: true, UIText.overrideResumed(new: new, device: o.device), order: 1 + i)
         }
         if let m = c.mixedBuilds, !m.stillOld.isEmpty {
-            add(.decision, warning: true, UIText.mixedBuilds(stillOld: UIText.names(m.stillOld), old: m.old, total: m.total, new: m.new),
+            add(.decision, warning: true, UIText.mixedBuilds(stillOld: m.stillOld, old: m.old, new: m.new),
                 order: 100)
         }
         // The chosen group was last used for another app (AF13): asks before anything else.
         if let g = c.groupOtherApp {
-            add(.decision, warning: false, UIText.groupUsedForOtherApp(otherApp: g.appName, currentApp: app),
+            add(.decision, warning: false, UIText.groupUsedForOtherApp(g.appName),
                 action: .switchApp(bundleID: g.bundleID), title: UIText.switchToAppAction(g.appName), order: -1)
         }
 

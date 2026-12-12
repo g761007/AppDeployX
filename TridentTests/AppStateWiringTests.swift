@@ -37,7 +37,7 @@ struct AppStateWiringTests {
         state.removeApp("tidepool")
         state.switchToSlot(2)
         #expect(state.currentBundleID == "lumen")
-        #expect(state.transientStatus?.text == "⌘2 has no app (Tidepool was removed) · not switched, targets unchanged")
+        #expect(state.transientStatus?.text == "⌘2 is empty (Tidepool removed) · no change")
         #expect(state.checkedDeviceIDs == ["A"])
         state.switchToSlot(1)
         #expect(state.currentBundleID == "lumen")
@@ -162,14 +162,14 @@ struct DesignQAStateTests {
         return (state, store)
     }
 
-    /// AF13 / M9: after picking a group, the header offers "Revert to Lumen's last batch".
+    /// AF13 / M9: after picking a group, the header offers "Revert to last batch".
     @Test func aPickedGroupOffersRevertToTheLastBatch() throws {
         let (state, store) = makeState()
         defer { store.removeAll() }
         state.switchApp(to: "lumen")
         #expect(state.revertTitle == nil)                     // on the last batch: nothing to revert
         state.applyGroup(try #require(state.groups.first))
-        #expect(state.revertTitle == "Revert to Lumen's last batch")
+        #expect(state.revertTitle == "Revert to last batch")
         state.revertChecks()
         #expect(state.checkedDeviceIDs == ["A"])
         // An app with no last batch has nothing to go back to.
