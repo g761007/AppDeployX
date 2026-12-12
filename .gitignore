@@ -115,7 +115,9 @@ Temporary Items
 
 # SPM
 .swiftpm/
-*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/*
+# Pin Sparkle: Package.resolved is committed so release builds are reproducible
+!*.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # IDE
 .vscode/
