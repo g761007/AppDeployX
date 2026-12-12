@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>AppDeployX direction A final</title>
+<style>
+:root { --font: -apple-system, "SF Pro Text", "PingFang TC", "Helvetica Neue", sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: #888; -webkit-font-smoothing: antialiased; }
+.stage { padding: 30px 36px 36px; display: inline-block; }
+.stage.light { background: linear-gradient(135deg,#c9d6e8,#e8d9cf); }
+.stage.dark  { background: linear-gradient(135deg,#1b2433,#2b2230); }
+.cap { font: 600 15px var(--font); margin: 0 0 12px 4px; }
+.light .cap { color:#1d1d1f } .dark .cap { color:#f2f2f7 }
+.cap small { font-weight:400; opacity:.7; margin-left:8px; font-size:12.5px }
+.light { --win:#ffffff; --side:rgba(242,243,247,.95); --sideb:rgba(0,0,0,.06);
+  --txt:#1d1d1f; --sec:#6e6e73; --ter:#a1a1a6; --sep:rgba(0,0,0,.09); --fill:rgba(0,0,0,.04); --fill2:rgba(0,0,0,.075);
+  --acc:#0a7aff; --accT:rgba(10,122,255,.10); --sel:rgba(10,122,255,.15); --grn:#1f8f3a; --grnT:rgba(40,167,69,.12);
+  --red:#d12d24; --redT:rgba(229,53,43,.10); --org:#b86400; --orgT:rgba(255,149,0,.15); --glass:rgba(255,255,255,.80);
+  --shadow:0 30px 70px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.18); --code:#f4f4f6; --menu:rgba(246,246,248,.97); }
+.dark { --win:#1f1f22; --side:rgba(44,44,49,.95); --sideb:rgba(255,255,255,.07);
+  --txt:#f2f2f7; --sec:#a1a1a8; --ter:#6c6c72; --sep:rgba(255,255,255,.09); --fill:rgba(255,255,255,.05); --fill2:rgba(255,255,255,.10);
+  --acc:#2b8cff; --accT:rgba(43,140,255,.16); --sel:rgba(43,140,255,.26); --grn:#32d158; --grnT:rgba(50,209,88,.14);
+  --red:#ff5a50; --redT:rgba(255,90,80,.14); --org:#ffa733; --orgT:rgba(255,167,51,.16); --glass:rgba(52,52,58,.86);
+  --shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.14); --code:#17171a; --menu:rgba(44,44,48,.97); }
+
+.win { position:relative; width:900px; height:600px; background:var(--win); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; color:var(--txt); font-size:12.5px; }
+.lights { position:absolute; top:18px; left:19px; display:flex; gap:8px; z-index:5 }
+.lights i { width:12px; height:12px; border-radius:50%; display:block }
+.lights i:nth-child(1){background:#ff5f57} .lights i:nth-child(2){background:#febc2e} .lights i:nth-child(3){background:#28c840}
+.sidebar { position:absolute; top:8px; left:8px; bottom:8px; width:196px; background:var(--side); border-radius:16px; border:.5px solid var(--sideb); padding:44px 8px 8px; display:flex; flex-direction:column; }
+.main { position:absolute; top:0; right:0; bottom:0; left:212px; display:flex; flex-direction:column; }
+.main.full { left:0 }
+.toolbar { height:50px; display:flex; align-items:center; padding:0 12px 0 16px; gap:8px; flex-shrink:0 }
+.main.full .toolbar { padding-left:84px }
+.tb-title { font-weight:700; font-size:14px } .tb-sub { color:var(--sec); font-size:12px }
+.spacer { flex:1 }
+.capsule { display:flex; align-items:center; background:var(--glass); border-radius:999px; height:30px; padding:0 3px; box-shadow:0 0 0 .5px var(--sep), 0 2px 8px rgba(0,0,0,.06) }
+.capsule span { min-width:28px; height:24px; display:flex; align-items:center; justify-content:center; padding:0 8px; font-size:12px; border-radius:999px }
+.capsule span.on { background:var(--fill2) }
+.content { flex:1; min-height:0; overflow:hidden; padding:0 16px; display:flex; flex-direction:column }
+
+.sec-h { font-size:11px; font-weight:600; color:var(--sec); padding:6px 8px 3px; display:flex; align-items:center; gap:6px }
+.row { display:flex; align-items:center; gap:8px; padding:5px 7px; border-radius:8px; position:relative }
+.row.sel { background:var(--sel) }
+.row .t { font-weight:500; font-size:12.5px; white-space:nowrap } .row .s { color:var(--sec); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.row .s.warn { color:var(--org) }
+.row .k { margin-left:auto; color:var(--ter); font-size:10.5px; flex-shrink:0 }
+.row.hl { box-shadow: inset 0 0 0 1.5px var(--acc) }
+.prow { display:flex; align-items:center; gap:7px; padding:4px 7px; border-radius:7px; font-size:12px }
+.prow.sel { background:var(--sel) } .prow.off { opacity:.5 }
+.prow .c { margin-left:auto; color:var(--ter); font-size:10.5px }
+.cdot { width:7px; height:7px; border-radius:50%; background:var(--grn); flex-shrink:0 } .cdot.no { background:transparent; box-shadow:inset 0 0 0 1px var(--ter) }
+.ico { width:26px; height:26px; border-radius:6.5px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:12px; flex-shrink:0; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.15) }
+.ico.lg { width:40px; height:40px; border-radius:10px; font-size:18px }
+.c1 { background:linear-gradient(160deg,#ffb347,#ff5e62) } .c2 { background:linear-gradient(160deg,#36d1dc,#5b86e5) } .c3 { background:linear-gradient(160deg,#a8e063,#56ab2f) } .c4 { background:linear-gradient(160deg,#c471f5,#7f5cff) }
+.dot { width:6px; height:6px; border-radius:50%; background:var(--acc); display:inline-block }
+.badge { font-size:10.5px; padding:1px 7px; border-radius:999px; background:var(--fill2); color:var(--sec); font-weight:500; white-space:nowrap }
+.badge.acc { background:var(--accT); color:var(--acc) } .badge.grn { background:var(--grnT); color:var(--grn) }
+.badge.red { background:var(--redT); color:var(--red) } .badge.org { background:var(--orgT); color:var(--org) }
+.btn { display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 10px; border-radius:999px; background:var(--fill2); color:var(--txt); font-size:12px; font-weight:500; white-space:nowrap }
+.btn.pri { background:var(--acc); color:#fff; height:30px; padding:0 14px; font-weight:600; font-size:12.5px }
+.btn.pri.dis { opacity:.38 }
+.btn.lnk { background:transparent; color:var(--acc); padding:0 2px; height:auto }
+.kbd { font-size:11px; opacity:.75; font-weight:500 }
+.chk { width:15px; height:15px; border-radius:4px; border:1px solid var(--ter); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; font-size:10px; color:#fff }
+.chk.on { background:var(--acc); border-color:var(--acc) } .chk.on::after { content:"✓"; font-weight:700 }
+.chk.lock { opacity:.45 }
+.muted { color:var(--sec) } .ter { color:var(--ter) } .warn { color:var(--org) }
+.mono { font-family:"SF Mono", ui-monospace, Menlo, monospace; font-size:10.8px }
+
+.hdr { display:flex; align-items:center; gap:11px; padding:2px 0 10px; flex-shrink:0 }
+.hdr .name { font-size:18px; font-weight:700; letter-spacing:-.2px; display:flex; align-items:center; gap:8px }
+.hdr .meta { color:var(--sec); font-size:11.5px; margin-top:2px; white-space:nowrap }
+.popup { display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 9px 0 11px; border-radius:7px; background:var(--fill2); font-size:12px; font-weight:500; white-space:nowrap }
+.popup::after { content:"⌃⌄"; font-size:8.5px; letter-spacing:-2px; opacity:.6 }
+.popup.org { background:var(--orgT); color:var(--org); box-shadow: inset 0 0 0 1px var(--org) }
+.iconbtn { width:26px; height:26px; border-radius:7px; background:var(--fill2); display:inline-flex; align-items:center; justify-content:center; font-size:13px }
+
+.card { background:var(--fill); border-radius:12px; flex-shrink:0 }
+.card-h { display:flex; align-items:center; gap:8px; padding:8px 12px 7px; min-height:34px; font-size:12px }
+.card-h .ttl { font-weight:600 }
+.drow { display:grid; grid-template-columns:18px 172px 1fr auto; align-items:center; gap:9px; padding:6px 12px; border-top:.5px solid var(--sep); min-height:46px; position:relative }
+.drow .dn { font-weight:600; font-size:12.5px } .drow .dm { color:var(--sec); font-size:10.8px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.drow.off .dn, .drow.off .dm, .drow.off .chk { opacity:.5 }
+.drow.hl { box-shadow: inset 0 0 0 1.5px var(--acc); border-radius:8px }
+.st { font-size:12px; line-height:1.35 }
+.st .ok { color:var(--grn); font-weight:700 } .st .bad { color:var(--red); font-weight:700 }
+.st .sub { color:var(--sec); font-size:11px }
+.spin { width:12px; height:12px; border-radius:50%; border:2px solid var(--fill2); border-top-color:var(--acc); display:inline-block; vertical-align:-2px; margin-right:4px }
+.lastline { font-size:11.5px; color:var(--sec); padding:8px 2px 0; flex-shrink:0 }
+.strip { display:flex; align-items:center; gap:8px; background:var(--accT); border-radius:9px; padding:6px 10px; font-size:11.5px; margin-bottom:8px; flex-shrink:0 }
+.strip.org { background:var(--orgT) }
+
+.logd { flex-shrink:0; height:128px; margin:8px 16px 0; border-radius:10px; background:var(--code); display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 0 .5px var(--sep) }
+.logd .lh { display:flex; align-items:center; gap:8px; padding:5px 8px 4px 10px; font-size:11.5px; font-weight:600; border-bottom:.5px solid var(--sep) }
+.logd .lb { padding:5px 10px; line-height:1.55; color:var(--sec); white-space:nowrap; overflow:hidden }
+.logd .e { color:var(--red) } .logd .o { color:var(--grn) } .logd .w { color:var(--org) }
+
+.footer { flex-shrink:0; margin:8px 12px 10px; background:var(--glass); border-radius:16px; box-shadow:0 0 0 .5px var(--sep), 0 6px 20px rgba(0,0,0,.08); padding:8px 10px 8px 14px; display:flex; align-items:center; gap:10px; min-height:54px }
+.target { flex:1; min-width:0 }
+.target .l1 { font-size:12.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.target .l1 .arrow { color:var(--sec); font-weight:400; margin:0 3px }
+.target .l1 .pm { border-radius:6px; padding:1px 4px 1px 5px; background:var(--fill2) }
+.target .l1 .pm::after { content:" ⌄"; font-size:10px; opacity:.6 }
+.target .l2 { font-size:11px; color:var(--sec); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.target .l2.warn { color:var(--org) }
+.launch { display:flex; align-items:center; gap:5px; font-size:11.5px; white-space:nowrap }
+.seg { height:6px; border-radius:3px; background:var(--fill2); display:flex; overflow:hidden; gap:2px; width:90px; flex-shrink:0 }
+.seg b { display:block; height:100% } .seg .g { background:var(--grn) } .seg .r { background:var(--red) } .seg .a { background:var(--acc); opacity:.45 }
+
+.menu { position:absolute; z-index:30; background:var(--menu); border-radius:10px; box-shadow:0 12px 40px rgba(0,0,0,.28),0 0 0 .5px var(--sep); padding:5px; font-size:12.5px; min-width:220px }
+.menu .mi { display:flex; align-items:center; gap:8px; padding:4px 10px; border-radius:6px; white-space:nowrap }
+.menu .mi.on { background:var(--acc); color:#fff } .menu .mi.on .ter, .menu .mi.on .muted { color:rgba(255,255,255,.8) }
+.menu .mi.dis { color:var(--ter) }
+.menu .mi.on .r { color:rgba(255,255,255,.85) }
+.menu .mi .r { margin-left:auto; padding-left:18px; color:var(--sec) }
+.menu .mh { font-size:10.5px; color:var(--sec); padding:4px 10px 2px; font-weight:600 }
+.menu .ms { height:.5px; background:var(--sep); margin:4px 6px }
+.menu .chkm { width:12px; display:inline-block }
+.menutitle { position:absolute; z-index:31; background:var(--acc); color:#fff; font-size:12.5px; font-weight:600; padding:2px 9px; border-radius:5px }
+.pop { position:absolute; z-index:30; background:var(--menu); border-radius:12px; box-shadow:0 12px 40px rgba(0,0,0,.28),0 0 0 .5px var(--sep); padding:12px 13px; font-size:12px; line-height:1.5; width:290px }
+.pop::before { content:""; position:absolute; top:-6px; left:var(--ax,40px); width:12px; height:12px; background:var(--menu); transform:rotate(45deg); box-shadow:-.5px -.5px 0 var(--sep) }
+.callout { position:absolute; z-index:40; background:#ffd60a; color:#1d1d1f; font-size:11px; font-weight:600; padding:3px 7px; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,.25); white-space:nowrap }
+.callout::before { content:attr(data-n); display:inline-block; background:#1d1d1f; color:#ffd60a; border-radius:50%; width:15px; height:15px; text-align:center; line-height:15px; font-size:10px; margin-right:5px }
+.steps { display:flex; gap:12px; margin-top:6px }
+.stepc { flex:1; background:var(--fill); border-radius:12px; padding:14px; font-size:12px; line-height:1.55 }
+.stepc .n { width:20px; height:20px; border-radius:50%; background:var(--acc); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; margin-bottom:6px }
+.stepc b { display:block; font-size:13px; margin-bottom:3px }
+.empty { color:var(--sec); font-size:11.5px; padding:6px 8px; line-height:1.5 }
+.toast { font-weight:600 }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const L = s => s;
+function lights(){ return '<div class="lights"><i></i><i></i><i></i></div>'; }
+function co(list){ return (list||[]).map(c=>`<div class="callout" data-n="${c.n}" style="left:${c.x}px;top:${c.y}px">${c.t}</div>`).join(''); }
+
+const APPS = {
+  L:{name:'Lumen', c:'c1', i:'L', sub:'4.2.0 (318) · 11:58', k:'⌘1'},
+  T:{name:'Tidepool', c:'c2', i:'T', sub:'2.7 (91) · 昨天', k:'⌘2'},
+  O:{name:'Orbit Notes', c:'c3', i:'O', sub:'1.0 (7) · 2 週前', k:'⌘3'},
+  Q:{name:'Quill', c:'c4', i:'Q', sub:'0.3 (12) · 還沒裝過', k:'⌘4'},
+};
+function sidebar(o){
+  o = o||{};
+  const order = o.order || ['L','T','O','Q'];
+  let h = `<div class="sidebar">`;
+  h += `<div class="sec-h">App<span class="spacer"></span><span style="font-size:14px;font-weight:400">＋</span></div>`;
+  if (o.noApps) {
+    h += `<div class="empty">還沒有 App。<br>在 Xcode 建置一次，或把 .app 拖進來。</div>`;
+  } else for (const id of order) {
+    const a = Object.assign({}, APPS[id], (o.ov||{})[id]||{});
+    const sel = id === (o.sel||'L');
+    h += `<div class="row ${sel?'sel':''} ${a.hl?'hl':''}"><div class="ico ${a.c}">${a.i}</div><div style="min-width:0;flex:1"><div class="t">${a.name}${a.dot?' <span class="dot" style="vertical-align:2px"></span>':''}</div><div class="s ${a.warn?'warn':''}">${a.sub}</div></div>${a.spin?'<span class="spin"></span>':''}<span class="k">${a.k}</span></div>`;
+  }
+  h += `<div style="height:10px"></div>`;
+  h += `<div class="sec-h">手機${o.filter?`<span class="spacer"></span><span class="badge acc">只看 ${o.filter} ✕</span>`:''}</div>`;
+  const phones = o.phones || [['測試機 A','USB',1],['測試機 B','USB',1],['測試機 C','Wi‑Fi',1],['測試機 D','未連線',0]];
+  if (o.noPhones) h += `<div class="empty">接上 iPhone、解鎖、點「信任」<br>就會出現在這裡。</div>`;
+  else for (const p of phones) {
+    h += `<div class="prow ${p[2]?'':'off'} ${o.filter===p[0]?'sel':''}"><span class="cdot ${p[2]?'':'no'}"></span>${p[0]}<span class="c">${p[1]}</span></div>`;
+  }
+  h += `<div class="spacer"></div>`;
+  if (o.sideFoot) h += o.sideFoot;
+  h += `</div>`;
+  return h;
+}
+function toolbar(o){
+  return `<div class="toolbar">${o.pre||''}<span class="tb-title">${o.title||''}</span><span class="tb-sub">${o.tsub||''}</span><span class="spacer"></span>
+  <div class="capsule"><span>⟳</span><span class="${o.log?'on':''}">Log</span></div></div>`;
+}
+function header(o){
+  return `<div class="hdr"><div class="ico lg ${o.c||'c1'}">${o.i||'L'}</div><div style="min-width:0;flex:1"><div class="name">${o.name||'Lumen'} ${o.badge||''}</div><div class="meta">${o.meta||''}</div></div>
+  <span class="popup ${o.bwarn?'org':''}">${o.build||'Build 318 · Debug'}</span><span class="iconbtn" title="在 Finder 顯示">⌕</span></div>`;
+}
+function card(o){
+  let h = `<div class="card"><div class="card-h">${o.head}</div>`;
+  for (const r of o.rows) {
+    h += `<div class="drow ${r.off?'off':''} ${r.hl?'hl':''}"><span class="chk ${r.chk?'on':''} ${r.lock?'lock':''}"></span>
+    <div><div class="dn">${r.n}</div><div class="dm">${r.m}</div></div><div class="st">${r.s||''}</div><div>${r.a||''}</div></div>`;
+  }
+  return h + `</div>`;
+}
+function logd(lines, f){
+  return `<div class="logd"><div class="lh">Log<span class="spacer" style="flex:1"></span><span class="popup" style="height:20px;font-size:11px">${f||'全部裝置'}</span><span class="btn" style="height:20px;font-size:11px">複製</span></div><div class="lb mono">${lines.join('<br>')}</div></div>`;
+}
+function footer(o){
+  return `<div class="footer"><div class="target"><div class="l1">${o.l1}</div><div class="l2 ${o.warn?'warn':''}">${o.l2||''}</div></div>
+  ${o.extra||''}<span class="launch"><span class="chk ${o.launch===false?'':'on'}"></span>安裝後啟動</span>
+  <span class="btn pri ${o.dis?'dis':''}">${o.btn||'安裝到 2 台'} <span class="kbd">⌘R</span></span></div>`;
+}
+function win(o){
+  return `<div class="win">${lights()}${o.noSide?'':sidebar(o.side)}<div class="main ${o.noSide?'full':''}">${toolbar(o.tb||{})}<div class="content">${o.body}</div>${o.log||''}${footer(o.foot)}</div>${o.over||''}${co(o.co)}</div>`;
+}
+const PH = {
+  A:'iPhone 17 Pro · iOS 26.2 · USB', B:'iPhone 15 · iOS 27.1 · USB', C:'iPhone SE · iOS 26.5 · Wi‑Fi', D:'iPhone 12 · iOS 17.5 · USB', Doff:'iPhone 12 · iOS 17.5 · 未連線'
+};
+const onPh = (t) => `<span class="sub">手機上：</span>${t}`;
+const lumenL1 = (b, ph) => `Lumen 4.2.0 (${b||318})<span class="arrow">→</span><span class="pm">${ph||'測試機 A、測試機 B'}</span>`;
+const defRows = [
+  {chk:1, n:'測試機 A', m:PH.A, s:onPh('Lumen (317) · 昨天 18:20')},
+  {chk:1, n:'測試機 B', m:PH.B, s:onPh('Lumen (317) · 昨天 18:20')},
+  {chk:0, n:'測試機 C', m:PH.C, s:onPh('<span class="muted">Tidepool (91) · 沒有 Lumen</span>')},
+];
+const defHead = `<span class="ttl">手機</span><span class="muted">3 台連線 · 2 勾選：2 會安裝</span><span class="spacer" style="flex:1"></span><span class="muted">依 Lumen 上一批（＝群組 Lumen QA）</span>`;
+const lumenHdr = (x) => header(Object.assign({badge:'<span class="badge acc">剛建置 · 2 分鐘前</span>', meta:'4.2.0 (318) · Debug · 11:58 建置 · com.example.lumen'}, x||{}));
+const pastLog = ['昨天 18:19:40 開始：Lumen 4.2.0 (317) → 2 台','昨天 18:20:02 <span class="o">[測試機 A] 已安裝 (317) · 0:22</span>','昨天 18:20:05 <span class="o">[測試機 B] 已安裝 (317) · 0:25</span>','11:58:07 偵測到新 build：Lumen 4.2.0 (318)（Debug）'];
+
+const S = {};
+S.AF01 = { cap:'AF01 預設', sub:'900×600 · 有標註', html: win({
+  tb:{title:'Lumen', tsub:'4.2.0 (318)'},
+  body: lumenHdr() + card({head:defHead, rows:defRows}) + `<div class="lastline">上一批：Lumen (317) · 共 2 台：2 已安裝 · 昨天 18:20</div>`,
+  foot:{l1:lumenL1(), l2:'依 Lumen 上一批 · 剛建置 (318)'},
+  co:[{n:1,x:228,y:372,t:'← 側欄：⌘1–9 依加入順序固定'},{n:2,x:228,y:410,t:'← 手機區：以手機為主的入口'},{n:3,x:470,y:58,t:'App 標題＋build 選單'},{n:4,x:600,y:204,t:'↑ 表頭寫計數與勾選依據'},{n:5,x:560,y:218,t:'每支寫「手機上」紀錄'},{n:6,x:300,y:500,t:'目標列固定在底部；說明行貼著按鈕'}]
+})};
+S.AF02 = { cap:'AF02 預設＋Log 展開', sub:'900×600 · 深色', theme:'dark', html: win({
+  tb:{title:'Lumen', tsub:'4.2.0 (318)', log:1},
+  body: lumenHdr() + card({head:defHead, rows:defRows}),
+  log: logd(pastLog),
+  foot:{l1:lumenL1(), l2:'依 Lumen 上一批 · 剛建置 (318)'}
+})};
+S.AF03 = { cap:'AF03 批次進行中＋Log 展開', sub:'900×600', html: win({
+  side:{ov:{L:{spin:1}}},
+  tb:{title:'Lumen', tsub:'4.2.0 (318)', log:1},
+  body: lumenHdr({badge:''}) + card({head:`<span class="ttl">Lumen 4.2.0 (318)</span><span class="muted">共 2 台：1 已安裝 · 1 安裝中 · 0:24（上次 0:24）</span><span class="spacer" style="flex:1"></span><span class="btn">全部取消 <span class="kbd">⌘.</span></span>`, rows:[
+    {chk:1, lock:1, n:'測試機 A', m:PH.A, s:'<span class="spin"></span>安裝中 · 0:21', a:'<span class="btn">取消</span>'},
+    {chk:1, lock:1, n:'測試機 B', m:PH.B, s:'<span class="ok">✓</span> 已安裝 (318) · 0:19 · 已啟動'},
+    {chk:0, lock:1, n:'測試機 C', m:PH.C, s:'<span class="muted">不在這一批</span>'},
+  ]}),
+  log: logd(['11:59:02 開始：Lumen 4.2.0 (318) → 2 台','11:59:02 [測試機 A] devicectl install…','11:59:21 <span class="o">[測試機 B] 已安裝 (318) · 0:19</span>','11:59:22 <span class="o">[測試機 B] 已啟動 com.example.lumen</span>','11:59:23 [測試機 A] 傳送中…']),
+  foot:{l1:lumenL1(), l2:'批次進行中：完成前不能再安裝，可以切到別的 App 看', btn:'安裝到 2 台', dis:1, extra:'<div class="seg"><b class="g" style="width:50%"></b><b class="a" style="width:50%"></b></div>'}
+})};
+S.AF04 = { cap:'AF04 換 App（⌘2 → Tidepool）', sub:'勾選整個換成 Tidepool 上一批', html: win({
+  side:{sel:'T', ov:{T:{hl:1}}},
+  tb:{title:'Tidepool', tsub:'2.7 (91)'},
+  body: header({c:'c2', i:'T', name:'Tidepool', badge:'', meta:'2.7 (91) · Debug · 昨天 21:04 建置 · com.example.tidepool', build:'Build 91 · Debug'}) +
+    card({head:`<span class="ttl">手機</span><span class="muted">3 台連線 · 2 勾選：1 會安裝 · 1 略過</span><span class="spacer" style="flex:1"></span><span class="muted">依 Tidepool 上一批（＝群組 Tidepool QA）</span>`, rows:[
+    {chk:0, n:'測試機 A', m:PH.A, s:onPh('<span class="muted">Lumen (318) · 沒有 Tidepool</span>')},
+    {chk:0, n:'測試機 B', m:PH.B, s:onPh('<span class="muted">Lumen (318) · 沒有 Tidepool</span>')},
+    {chk:1, hl:1, n:'測試機 C', m:PH.C, s:onPh('Tidepool (90) · 3 天前')},
+    {chk:1, hl:1, off:1, n:'測試機 D', m:PH.Doff, s:'<span class="warn">⚠ 未連線 · 將略過</span>'},
+  ]}) + `<div class="lastline">上一批：Tidepool (90) · 共 2 台：2 已安裝 · 3 天前 · Lumen 的結果留在 Lumen 頁</div>`,
+  foot:{l1:'Tidepool 2.7 (91)<span class="arrow">→</span><span class="pm">測試機 C</span>', l2:'⚠ 已換成 Tidepool 上一批 · 測試機 D 未連線，將略過', warn:1, btn:'安裝到 1 台'},
+  co:[{n:1,x:228,y:440,t:'← 側欄選中＋1 秒外框（⌘2）'},{n:2,x:520,y:440,t:'↑ 勾選整個換成上一批（A、B 不帶過來）'},{n:3,x:300,y:500,t:'↓ 未連線寫在按鈕旁'}]
+})};
+const failRows = (b) => [
+  {chk:1, n:'測試機 A', m:PH.A, s:`<span class="bad">✕</span> 裝置已鎖定<br><span class="sub">解鎖後按重試 · <span style="color:var(--acc)">Log</span></span>`, a:`<span class="btn">重試${b?' → ('+b+')':''}</span>`},
+  {chk:1, n:'測試機 B', m:PH.B, s:'<span class="ok">✓</span> 已安裝 (318) · 0:19'},
+  {chk:1, n:'測試機 D', m:PH.D, s:'<span class="badge org">⚠ 預檢：iOS 17.5 低於 18.0</span><br><span class="sub">已略過</span>'},
+];
+S.AF05 = { cap:'AF05 失敗＋仍要安裝', sub:'計數一致；仍要安裝＝這支 × 這個 App × build 318', html: win({
+  side:{phones:[['測試機 A','USB',1],['測試機 B','USB',1],['測試機 C','Wi‑Fi',1],['測試機 D','USB',1]]},
+  tb:{title:'Lumen', tsub:'4.2.0 (318)'},
+  body: lumenHdr({badge:''}) + card({head:`<span class="ttl">Lumen 4.2.0 (318)</span><span class="muted">共 3 台：1 已安裝 · 1 失敗 · 1 略過</span><span class="spacer" style="flex:1"></span><span class="btn">重試失敗的 <span class="kbd">⌥⌘R</span></span>`, rows:failRows()}),
+  over:`<div class="pop" style="left:462px;top:338px;--ax:60px"><b>測試機 D 被預檢擋下</b><br><span class="muted">Lumen 要求 iOS 18.0 以上，這支是 17.5。硬裝通常會在安裝時失敗。</span><div style="margin-top:8px;display:flex;gap:7px;align-items:flex-start"><span class="chk" style="margin-top:2px"></span><span>仍要安裝<br><span class="muted" style="font-size:11px">只對 測試機 D × Lumen × build 318；有新 build 會自動恢復檢查</span></span></div></div>`,
+  foot:{l1:lumenL1(318,'測試機 A、B、D'), l2:'⚠ 測試機 A 失敗：解鎖後重試 · 測試機 D 被預檢擋下', warn:1, btn:'安裝到 2 台'},
+})};
+const deployMenu = (b) => `<div class="menu" style="left:470px;top:352px;width:300px">
+  <div class="mh">選單列 › 部署</div>
+  <div class="mi">安裝到 2 台 · Lumen (${b})<span class="r">⌘R</span></div>
+  <div class="mi on">重試失敗的 → (${b})<span class="r">⌥⌘R</span></div>
+  <div class="mi">全部取消<span class="r">⌘.</span></div><div class="ms"></div>
+  <div class="mi">App 1–9（依側欄順序，固定）<span class="r">⌘1–⌘9</span></div></div>`;
+S.AF06 = { cap:'AF06 S5：重試前 build 變了', sub:'單列、表頭、部署選單都寫 → (319)', html: win({
+  side:{phones:[['測試機 A','USB',1],['測試機 B','USB',1],['測試機 C','Wi‑Fi',1],['測試機 D','USB',1]], ov:{L:{sub:'4.2.0 (319) · 12:06'}}},
+  tb:{title:'Lumen', tsub:'4.2.0 (319)'},
+  body: lumenHdr({badge:'<span class="badge acc">剛建置 (319)</span>', meta:'4.2.0 (319) · Debug · 12:06 建置 · com.example.lumen', build:'Build 319 · Debug'}) +
+    card({head:`<span class="ttl">Lumen 4.2.0 (318)</span><span class="muted">共 3 台：1 已安裝 · 1 失敗 · 1 略過</span><span class="spacer" style="flex:1"></span><span class="btn">重試失敗的 → (319) <span class="kbd">⌥⌘R</span></span>`, rows:failRows(319)}),
+  over: deployMenu(319),
+  foot:{l1:lumenL1(319,'測試機 A、B、D'), l2:'⚠ Lumen 剛建置 (319)。上一批是 (318)：重試會改裝 319', warn:1, btn:'安裝到 2 台'},
+})};
+S.AF07 = { cap:'AF07 S5：重試後是混合 build', sub:'深色', theme:'dark', html: win({
+  side:{phones:[['測試機 A','USB',1],['測試機 B','USB',1],['測試機 C','Wi‑Fi',1],['測試機 D','USB',1]], ov:{L:{sub:'4.2.0 (319) · 12:06'}}},
+  tb:{title:'Lumen', tsub:'4.2.0 (319)'},
+  body: lumenHdr({badge:'', meta:'4.2.0 (319) · Debug · 12:06 建置 · com.example.lumen', build:'Build 319 · Debug'}) +
+    card({head:`<span class="ttl">Lumen 4.2.0</span><span class="badge org">混合 build：318 ×1 · 319 ×1</span><span class="muted">共 3 台：2 已安裝 · 1 略過</span>`, rows:[
+      {chk:1, n:'測試機 A', m:PH.A, s:'<span class="ok">✓</span> 已安裝 (319) · 0:23 <span class="badge">重試</span>'},
+      {chk:1, n:'測試機 B', m:PH.B, s:'<span class="ok">✓</span> 已安裝 (318) · 0:19'},
+      {chk:1, n:'測試機 D', m:PH.D, s:'<span class="badge org">⚠ 預檢：iOS 17.5 低於 18.0</span><br><span class="sub">已略過</span>'},
+    ]}),
+  log: logd(['12:07:10 重試：Lumen 4.2.0 (319) → 測試機 A（原本 318）','12:07:33 <span class="o">[測試機 A] 已安裝 (319) · 0:23</span>','12:07:33 <span class="w">混合 build：A=319、B=318</span>']),
+  foot:{l1:lumenL1(319,'測試機 A、B、D'), l2:'⚠ 測試機 B 還是 (318)。按「安裝」會把 2 台都更新到 319', warn:1, btn:'安裝到 2 台'},
+})};
+S.AF08 = { cap:'AF08 S6：新 build 後恢復檢查', sub:'表上、說明行、Log 三處都看得到', html: win({
+  side:{phones:[['測試機 A','USB',1],['測試機 B','USB',1],['測試機 C','Wi‑Fi',1],['測試機 D','USB',1]], ov:{L:{sub:'4.2.0 (319) · 12:06'}}},
+  tb:{title:'Lumen', tsub:'4.2.0 (319)', log:1},
+  body: lumenHdr({badge:'<span class="badge acc">剛建置 (319)</span>', meta:'4.2.0 (319) · Debug · 12:06 建置 · com.example.lumen', build:'Build 319 · Debug'}) +
+    card({head:`<span class="ttl">手機</span><span class="muted">4 台連線 · 3 勾選：2 會安裝 · 1 略過</span><span class="spacer" style="flex:1"></span><span class="muted">依 Lumen 上一批</span>`, rows:[
+      {chk:1, n:'測試機 A', m:PH.A, s:onPh('Lumen (318) · 11:59')},
+      {chk:1, n:'測試機 B', m:PH.B, s:onPh('Lumen (318) · 11:59')},
+      {chk:1, hl:1, n:'測試機 D', m:PH.D, s:'<span class="badge org">⚠ 預檢：iOS 17.5 低於 18.0</span><br><span class="sub">已恢復檢查（build 改變）· <span style="color:var(--acc)">原因</span></span>'},
+    ]}),
+  log: logd(['12:00:41 [測試機 D] 仍要安裝：只對 Lumen (318)','12:00:58 <span class="o">[測試機 D] 已安裝 (318) · 0:17</span>','12:06:12 偵測到新 build：Lumen 4.2.0 (319)','12:06:12 <span class="w">[測試機 D] 已恢復檢查：「仍要安裝」只對 318</span>']),
+  foot:{l1:lumenL1(319,'測試機 A、B、D'), l2:'⚠ Lumen 剛建置 (319) · 測試機 D 的「仍要安裝」只對 318，已恢復檢查', warn:1, btn:'安裝到 2 台'},
+})};
+S.AF09 = { cap:'AF09 從沒裝過的 App', sub:'沒有自動勾選；安裝與 ⌘R 停用', html: win({
+  side:{sel:'Q'},
+  tb:{title:'Quill', tsub:'0.3 (12)'},
+  body: header({c:'c4', i:'Q', name:'Quill', badge:'<span class="badge">還沒裝過</span>', meta:'0.3 (12) · Debug · 今天 10:12 建置 · com.example.quill', build:'Build 12 · Debug'}) +
+    card({head:`<span class="ttl">手機</span><span class="muted">3 台連線 · 0 勾選 · 安裝和 ⌘R 停用</span>`, rows:[
+      {chk:0, n:'測試機 A', m:PH.A, s:onPh('<span class="muted">Lumen (318) · 沒有 Quill</span>')},
+      {chk:0, n:'測試機 B', m:PH.B, s:onPh('<span class="muted">Lumen (318) · 沒有 Quill</span>')},
+      {chk:0, n:'測試機 C', m:PH.C, s:onPh('<span class="muted">Tidepool (91) · 沒有 Quill</span>')},
+    ]}),
+  foot:{l1:'Quill 0.3 (12)<span class="arrow">→</span><span class="pm">選手機</span>', l2:'Quill 還沒裝過，所以沒有自動勾選。勾選要裝的手機後按「安裝」，之後會記住', btn:'安裝', dis:1},
+})};
+S.AF10 = { cap:'AF10 找不到 build', sub:'App 留在原位置與原號碼', html: win({
+  side:{sel:'O', ov:{O:{sub:'找不到 build', warn:1}}},
+  tb:{title:'Orbit Notes', tsub:'找不到 build'},
+  body: header({c:'c3', i:'O', name:'Orbit Notes', badge:'', meta:'上次：1.0 (7) · Debug · 2 週前 · 路徑已不存在', build:'⚠ 找不到 build', bwarn:1}) +
+    card({head:`<span class="ttl">手機</span><span class="muted">3 台連線 · 1 勾選 · 沒有 build，安裝停用</span><span class="spacer" style="flex:1"></span><span class="muted">依 Orbit Notes 上一批</span>`, rows:[
+      {chk:0, n:'測試機 A', m:PH.A, s:onPh('<span class="muted">Lumen (318) · 沒有 Orbit Notes</span>')},
+      {chk:1, n:'測試機 B', m:PH.B, s:onPh('Orbit Notes (7) · 2 週前')},
+      {chk:0, n:'測試機 C', m:PH.C, s:onPh('<span class="muted">Tidepool (91)</span>')},
+    ]}),
+  foot:{l1:'Orbit Notes <span class="warn">（找不到 build）</span><span class="arrow">→</span><span class="pm">測試機 B</span>', l2:'⚠ 可能被清掉，或 Xcode 正在建置；建置完成後會自動恢復 · 選擇 .app… ⌘O', warn:1, btn:'安裝到 1 台', dis:1},
+})};
+S.AF11 = { cap:'AF11 第一次使用', sub:'缺 Xcode 命令列工具時只有一條提示', html: win({
+  side:{noApps:1, noPhones:1},
+  tb:{title:'AppDeployX'},
+  body: `<div class="strip org"><span class="warn">⚠</span><span>找不到 Xcode 命令列工具，安裝到手機需要它。</span><span class="spacer" style="flex:1"></span><span class="btn">打開 Xcode</span></div>
+    <div style="font-size:17px;font-weight:700;margin:10px 0 2px">把 App 裝到手機，兩步</div><div class="muted" style="font-size:12px">完成後，底部那一列會寫出「安裝 哪個 App → 哪幾支手機」，按一下或 ⌘R 就裝。</div>
+    <div class="steps"><div class="stepc"><span class="n">1</span><b>在 Xcode 建置一次</b>建置好的 App 會自動出現在左邊的「App」清單。<br><span class="muted">或把 .app 拖進視窗 · 選擇 .app… ⌘O</span></div>
+    <div class="stepc"><span class="n">2</span><b>接上 iPhone</b>用線接上、解鎖、點「信任」。手機會出現在左邊的「手機」清單。<br><span class="muted"><span class="spin"></span>正在找手機…</span></div></div>`,
+  foot:{l1:'<span class="muted">選 App</span><span class="arrow">→</span><span class="muted">選手機</span>', l2:'還沒有 App 和手機', btn:'安裝', dis:1},
+})};
+S.AF12 = { cap:'AF12 以手機為主（1）：側欄點手機', sub:'只篩選資訊，不改目標', html: win({
+  side:{filter:'測試機 C', ov:{L:{sub:'C 上：沒有'}, T:{sub:'C 上：(90) · 3 天前'}, O:{sub:'C 上：沒有'}, Q:{sub:'C 上：沒有'}}},
+  tb:{title:'Lumen', tsub:'4.2.0 (318)'},
+  body: lumenHdr() + card({head:defHead, rows:[defRows[0], defRows[1], Object.assign({}, defRows[2], {hl:1})]}) + `<div class="lastline">上一批：Lumen (317) · 共 2 台：2 已安裝 · 昨天 18:20</div>`,
+  foot:{l1:lumenL1(), l2:'測試機 C 不在 Lumen 上一批 · <span style="color:var(--acc)">加入測試機 C</span>'},
+  co:[{n:1,x:228,y:420,t:'← 點手機：App 列改寫「C 上：…」'},{n:2,x:520,y:300,t:'表上那一列加外框'},{n:3,x:330,y:500,t:'一鍵加入，不會自動換 App'}]
+})};
+S.AF13 = { cap:'AF13 以手機為主（2）：目標列的手機選單', sub:'選了別的 App 用過的群組：只詢問，不自動換 App', html: win({
+  tb:{title:'Lumen', tsub:'4.2.0 (318)'},
+  body: lumenHdr() + card({head:`<span class="ttl">手機</span><span class="muted">3 台連線 · 2 勾選：1 會安裝 · 1 略過</span><span class="spacer" style="flex:1"></span><span class="muted">已手動修改 · <span style="color:var(--acc)">還原</span>成 Lumen 上一批</span>`, rows:[
+    {chk:0, n:'測試機 A', m:PH.A, s:onPh('Lumen (317) · 昨天 18:20')},
+    {chk:0, n:'測試機 B', m:PH.B, s:onPh('Lumen (317) · 昨天 18:20')},
+    {chk:1, hl:1, n:'測試機 C', m:PH.C, s:onPh('<span class="muted">Tidepool (91) · 沒有 Lumen</span>')},
+    {chk:1, hl:1, off:1, n:'測試機 D', m:PH.Doff, s:'<span class="warn">⚠ 未連線 · 將略過</span>'},
+  ]}),
+  over:`<div class="menu" style="left:380px;top:372px;width:330px">
+    <div class="mh">群組（只換勾選，不換 App）</div>
+    <div class="mi"><span class="chkm"></span>Lumen QA<span class="r">A、B</span></div>
+    <div class="mi on"><span class="chkm">✓</span>Tidepool QA<span class="r">C、D · 上次用於 Tidepool</span></div><div class="ms"></div>
+    <div class="mi">逐支勾選…<span class="r">⇧⌘K</span></div>
+    <div class="mi">把目前的勾選存成群組…</div>
+    <div class="mi dis">管理群組…（1.5）</div></div>`,
+  foot:{l1:lumenL1(318,'測試機 C'), l2:'⚠ 這組上次裝的是 Tidepool · <span style="color:var(--acc)">切換到 Tidepool</span> · 仍裝 Lumen 就直接按安裝', warn:1, btn:'安裝到 1 台'},
+})};
+S.AF14 = { cap:'AF14 S8 防護：按到空號', sub:'Orbit Notes 已移除，⌘3 留空，不往前補', html: win({
+  side:{order:['L','T','Q']},
+  tb:{title:'Lumen', tsub:'4.2.0 (318)'},
+  body: lumenHdr({badge:''}) + card({head:defHead, rows:defRows}) + `<div class="lastline">上一批：Lumen (317) · 共 2 台：2 已安裝 · 昨天 18:20</div>`,
+  foot:{l1:lumenL1(), l2:'⚠ ⌘3 沒有對應的 App（Orbit Notes 已移除）· 沒有切換，目標不變', warn:1},
+  co:[{n:1,x:228,y:400,t:'← 號碼跳過 ⌘3，Quill 仍是 ⌘4'},{n:2,x:330,y:500,t:'提示音＋4 秒提示'}]
+})};
+S.AF15 = { cap:'AF15 側欄收起（900×600、Log 展開）', sub:'⌃⌘S；標題的 App 名稱變成選單', html: win({
+  noSide:1,
+  tb:{title:'<span class="popup" style="font-size:13px;font-weight:700">Lumen <span class="kbd">⌘1</span></span>', tsub:'4.2.0 (318)', log:1, pre:'<span class="iconbtn">▤</span>'},
+  body: lumenHdr() + card({head:defHead, rows:[defRows[0], defRows[1], defRows[2], {chk:0, off:1, n:'測試機 D', m:PH.Doff, s:'<span class="muted">未連線</span>'}]}),
+  log: logd(pastLog),
+  foot:{l1:lumenL1(), l2:'依 Lumen 上一批 · 剛建置 (318)'},
+})};
+
+const f = Q.get('f') || 'AF01';
+const s = S[f];
+const theme = Q.get('t') || s.theme || 'light';
+document.getElementById('root').innerHTML = `<div class="stage ${theme}"><div class="cap">方向 A 定稿｜${s.cap}<small>${s.sub||''}</small></div><div class="${theme}">${s.html}</div></div>`;
+window.SCREENS = Object.keys(S).map(k => [k, S[k].theme||'light']);
+</script>
+</body>
+</html>
