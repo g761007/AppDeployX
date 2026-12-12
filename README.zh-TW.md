@@ -88,7 +88,7 @@ Trident 是 Developer ID App，不在 Mac App Store 上架。它要執行 `xcrun
   brew install --cask g761007/tap/trident-ios
   ```
 
-  寫出完整的 cask 名稱，代表 Homebrew 只信任這個 tap 裡的這一個 cask。移除用 `brew uninstall --cask trident-ios`（加 `--zap` 會一併刪除設定）。
+  寫出完整的 cask 名稱，代表 Homebrew 只信任這個 tap 裡的這一個 cask。移除用 `brew uninstall --cask trident-ios`（加 `--zap` 會一併刪除設定，包括這台 Mac 上 AppDeployX 1.2 的設定）。
 - **下載：** 從 [GitHub Releases](https://github.com/g761007/trident-ios/releases/latest) 下載 `Trident-<版本>.zip` 和 `Trident-<版本>.zip.sha256`。可以用 `shasum -a 256 -c Trident-<版本>.zip.sha256` 驗證（會顯示 `OK`），解壓縮後把 `Trident.app` 移到「應用程式」。App 已用 Developer ID 簽章並經 Apple 公證，是通用版本（Apple Silicon 和 Intel）。
 - **更新**（1.3 起）：選單 **Trident ▸ 檢查更新⋯**。第二次開啟時會詢問能不能自動檢查；不會沒問過你就安裝更新，也會等正在進行的安裝結束才重新開啟。更新檔有簽章（Sparkle EdDSA）。
 
@@ -96,7 +96,7 @@ Trident 是 Developer ID App，不在 Mac App Store 上架。它要執行 `xcrun
 
 Trident 1.3 是 AppDeployX 的下一版，換了名稱和 bundle id。AppDeployX 1.2 不能自動更新，請手動安裝一次 Trident，或改用 Homebrew。
 
-- 第一次開啟時會**複製** AppDeployX 的設定：群組、各 App 上次裝的手機、build 資料夾、「安裝後啟動」、同時安裝數量。最近用過的 App 會成為側欄的 App，依最近使用排 ⌘1、⌘2⋯。AppDeployX 的設定只讀不改，兩個可以並存。
+- 第一次開啟時會**複製** AppDeployX 的設定：群組、各 App 上次裝的手機、build 資料夾、「安裝後啟動」、同時安裝數量。最近用過的 App 會成為側欄的 App，依最近使用排 ⌘1、⌘2⋯。AppDeployX 的設定只讀不改，兩個可以並存（只有 `brew uninstall --cask --zap trident-ios` 會一併刪除它的設定）。
 - `ForceBackend` 不會複製；macOS 會再問一次通知權限；`AppDeployX.app` 不會被自動移除。
 
 完整說明（英文）：[Upgrading from AppDeployX 1.2](docs/upgrading-from-appdeployx.md)。

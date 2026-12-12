@@ -86,13 +86,13 @@ Trident is a Developer ID app, not on the Mac App Store. It runs without the App
   brew install --cask g761007/tap/trident-ios
   ```
 
-  Naming the cask in full tells Homebrew to trust this one cask from the tap. Remove it with `brew uninstall --cask trident-ios` (add `--zap` to also delete its settings).
+  Naming the cask in full tells Homebrew to trust this one cask from the tap. Remove it with `brew uninstall --cask trident-ios` (add `--zap` to also delete its settings, including any AppDeployX 1.2 settings on this Mac).
 - **Download:** get `Trident-<version>.zip` and `Trident-<version>.zip.sha256` from [GitHub Releases](https://github.com/g761007/trident-ios/releases/latest). Optionally check it with `shasum -a 256 -c Trident-<version>.zip.sha256` (it prints `OK`), unzip, and move `Trident.app` to Applications. The app is signed with Developer ID and notarized, and is a universal build (Apple Silicon and Intel).
 - **Updates** (from 1.3 on): choose **Trident ▸ Check for Updates…**. On its second launch Trident asks whether it may check automatically; it never installs an update without asking, and waits for a running install to finish before it relaunches. Updates are signed (Sparkle EdDSA).
 
 ## Upgrading from AppDeployX
 
-Trident 1.3 is the next version of AppDeployX, with a new name and a new bundle id. AppDeployX 1.2 cannot update itself, so install Trident once by hand or with Homebrew. On first launch Trident copies your AppDeployX settings and leaves AppDeployX unchanged. Details: [Upgrading from AppDeployX 1.2](docs/upgrading-from-appdeployx.md).
+Trident 1.3 is the next version of AppDeployX, with a new name and a new bundle id. AppDeployX 1.2 cannot update itself, so install Trident once by hand or with Homebrew. On first launch Trident copies your AppDeployX settings and leaves AppDeployX unchanged (only `brew uninstall --cask --zap trident-ios` also deletes them). Details: [Upgrading from AppDeployX 1.2](docs/upgrading-from-appdeployx.md).
 
 ## Docs
 
