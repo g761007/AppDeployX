@@ -127,7 +127,7 @@ class AppState: ObservableObject {
     /// - Parameter settings: nil chooses the standard defaults in the app and a throwaway
     ///   store when the app hosts the unit tests.
     init(settings: SettingsStore? = nil) {
-        let settings = settings ?? (SettingsStore.isTestHost ? .temporary(name: "io.github.g761007.trident-ios.testhost") : .standard)
+        let settings = settings ?? (SettingsStore.isTestHost ? .temporary() : .standard)
         self.settings = settings
         let importReport = settings.suiteName == nil
             ? LegacyImport.run(legacy: LegacyImport.readLegacyDomain(named: Self.legacyDomainName), into: settings.defaults)

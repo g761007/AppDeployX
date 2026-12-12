@@ -14,8 +14,10 @@ nonisolated struct SettingsStore: @unchecked Sendable {
 
     static let standard = SettingsStore(defaults: .standard, suiteName: nil)
 
-    /// An empty store under `name` (default: a new unique name). Call `removeAll()` when done.
-    static func temporary(name: String = "trident-tests.\(UUID().uuidString)") -> SettingsStore {
+    /// An empty store in the temporary folder: a suite name that is an absolute path keeps its
+    /// file there instead of in ~/Library/Preferences. Call `removeAll()` when done.
+    static func temporary() -> SettingsStore {
+        let name = (NSTemporaryDirectory() as NSString).appendingPathComponent("trident-settings-\(UUID().uuidString)")
         let defaults = UserDefaults(suiteName: name)!
         defaults.removePersistentDomain(forName: name)
         return SettingsStore(defaults: defaults, suiteName: name)
@@ -27,9 +29,7 @@ nonisolated struct SettingsStore: @unchecked Sendable {
         defaults.removePersistentDomain(forName: suiteName)
         CFPreferencesAppSynchronize(suiteName as CFString)
         // The domain's file stays behind, empty, unless it is deleted too.
-        let file = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Preferences/\(suiteName).plist")
-        try? FileManager.default.removeItem(at: file)
+        try? FileManager.default.removeItem(atPath: suiteName + ".plist")
     }
 
     /// True when the app runs as the host of the unit tests.

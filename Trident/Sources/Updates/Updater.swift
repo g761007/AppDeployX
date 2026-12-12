@@ -22,7 +22,9 @@ final class AppUpdater {
     init(bundle: Bundle = .main) {
         let key = bundle.object(forInfoDictionaryKey: "SUPublicEDKey") as? String
         let hasRealKey = !(key ?? "").isEmpty && key != Self.placeholderPublicKey
-        controller = SPUStandardUpdaterController(startingUpdater: hasRealKey, updaterDelegate: nil, userDriverDelegate: nil)
+        // The unit tests' host never starts Sparkle (no update prompts while tests run).
+        controller = SPUStandardUpdaterController(startingUpdater: hasRealKey && !SettingsStore.isTestHost,
+                                                  updaterDelegate: nil, userDriverDelegate: nil)
     }
 
     var updater: SPUUpdater { controller.updater }
