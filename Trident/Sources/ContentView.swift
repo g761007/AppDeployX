@@ -136,7 +136,8 @@ struct DetailView: View {
         if state.pageBatch == nil, let record = state.currentRecord, let app = state.currentAppName {
             let installed = record.results.filter { $0.outcome == .installed }.count
             let builds = record.installedBuilds.map(\.build).joined(separator: ", ")
-            let when = record.results.compactMap(\.at).max().map { $0.formatted(.relative(presentation: .named)) }
+            // Same short form as the sidebar ("2w ago", "2週前").
+            let when = record.results.compactMap(\.at).max().map { UIText.shortAgo($0) }
             if record.results.allSatisfy({ $0.outcome == .imported }) {
                 Text(UIText.lastBatchImported(app: app, devices: record.results.count))
                     .font(.callout).foregroundStyle(.secondary)

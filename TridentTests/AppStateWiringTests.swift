@@ -218,6 +218,14 @@ struct SidebarSubtitleTests {
         #expect(!line.contains("weeks"))
     }
 
+    /// The "Last batch" line under the table uses the same short time as the sidebar.
+    @Test func lastBatchLineUsesTheShortTime() {
+        let when = UIText.shortAgo(now.addingTimeInterval(-14 * 86_400), now: now)
+        #expect(when == "2w ago")
+        #expect(UIText.lastBatch(app: "Orbit Notes", builds: "7", devices: 1, installed: 1, when: when)
+                == "Last batch: Orbit Notes (7) · 1 device: 1 installed · 2w ago")
+    }
+
     @Test func aMissingBuildShowsWhatWasThereLast() {
         let last = LastSeenBuild(versionText: "1.0 (7)", configuration: "Debug", builtAt: now.addingTimeInterval(-14 * 86_400))
         let meta = UIText.lastSeenMeta(last, now: now)
