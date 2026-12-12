@@ -1,9 +1,491 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ did not pass the preflight check · will be skipped" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 預檢未通過 · 將略過"
+          }
+        }
+      }
+    },
+    "%@ hasn't been installed yet, so nothing is checked. Check the devices to install to, then press Install; they will be remembered." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 還沒裝過，所以沒有自動勾選。勾選要裝的手機後按「安裝」，之後會記住。"
+          }
+        }
+      }
+    },
+    "%@ is installing. Install is available when it finishes." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在安裝，完成後才能安裝。"
+          }
+        }
+      }
+    },
+    "%@ not connected · will be skipped" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 未連線 · 將略過"
+          }
+        }
+      }
+    },
+    "%@ not connected. Connect to install." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 未連線，接上後才能安裝。"
+          }
+        }
+      }
+    },
+    "%@ on %@ · %@" : {},
+    "%@ still on (%@). Install updates all %lld to %@." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 還是 (%2$@)。按「安裝」會把 %3$lld 台都更新到 %4$@。"
+          }
+        }
+      }
+    },
+    "%@ was just built (%@) · Install Anyway on %@ was for %@ only; the check is back on" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 剛建置 (%2$@) · %3$@ 的「仍要安裝」只對 %4$@，已恢復檢查"
+          }
+        }
+      }
+    },
+    "%@ was just built (%@). The last batch was (%@): retrying installs %@." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 剛建置 (%2$@)。上一批是 (%3$@)：重試會改裝 %4$@。"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {},
+    "%@ · %@ · %@" : {},
+    "%@: %@" : {},
+    "%@: %lld/%lld installed" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$lld/%3$lld 已安裝"
+          }
+        }
+      }
+    },
+    "%lld cancelled" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 已取消"
+          }
+        }
+      }
+    },
+    "%lld connected · %lld checked: %lld will install · %lld skipped" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 台連線 · %2$lld 勾選：%3$lld 會安裝 · %4$lld 略過"
+          }
+        }
+      }
+    },
+    "%lld devices: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 %1$lld 台：%2$@"
+          }
+        }
+      }
+    },
+    "%lld failed" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 失敗"
+          }
+        }
+      }
+    },
+    "%lld installed" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 已安裝"
+          }
+        }
+      }
+    },
+    "%lld installing" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 安裝中"
+          }
+        }
+      }
+    },
+    "%lld skipped" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 略過"
+          }
+        }
+      }
+    },
+    "%lld waiting" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 等待"
+          }
+        }
+      }
+    },
+    "%lld/%lld" : {},
+    "(= group %@)" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（＝群組 %@）"
+          }
+        }
+      }
+    },
+    "A newer %@ build (%@) is available" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有較新的 %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "Add Search Folder…" : {},
+    "All devices" : {},
+    "App Bundle" : {},
+    "Based on %@'s last batch" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依 %@ 上一批"
+          }
+        }
+      }
+    },
+    "Build search folders" : {},
+    "Can't find a build of %@. It may have been cleaned, or built to another folder. Install comes back when a build appears." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 %@ 的 build：可能已被清掉，或建置到別的資料夾。建置完成後會自動恢復。"
+          }
+        }
+      }
+    },
+    "Cancel" : {},
+    "Cancel All" : {},
+    "Cancelling…" : {},
+    "Check This Group" : {},
+    "Check at least one device." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請至少勾選一支手機。"
+          }
+        }
+      }
+    },
+    "Check devices, then click + to save them as a group." : {},
     "Check for Updates…" : {
       "localizations" : {
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "檢查更新⋯" } }
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查更新⋯"
+          }
+        }
+      }
+    },
+    "Checks the group's connected devices" : {},
+    "Choose .app…" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇 .app⋯"
+          }
+        }
+      }
+    },
+    "Choose an app, then choose devices." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選 App → 選手機"
+          }
+        }
+      }
+    },
+    "Choose…" : {},
+    "Clear" : {},
+    "Connects over Wi-Fi when you install" : {},
+    "Copy" : {},
+    "Copy Summary" : {},
+    "Copy the result of each device as text (device names only, no identifiers)." : {},
+    "Delete Group" : {},
+    "Devices" : {},
+    "Drop an .app here, or" : {},
+    "Drop another .app, or" : {},
+    "Edited" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已手動修改"
+          }
+        }
+      }
+    },
+    "Failed on %@. Fix the problem shown in the row, then Retry Failed (⌥⌘R)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 安裝失敗。依該列的說明處理後，按「重試失敗的」（⌥⌘R）。"
+          }
+        }
+      }
+    },
+    "Group %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "群組 %@"
+          }
+        }
+      }
+    },
+    "Group: %@" : {},
+    "Groups" : {},
+    "Hide the log (⇧⌘L)" : {},
+    "Ignore" : {},
+    "Imported from AppDeployX: %lld groups, %lld apps" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從 AppDeployX 匯入 %1$lld 個群組、%2$lld 個 App"
+          }
+        }
+      }
+    },
+    "Install Again" : {},
+    "Install Anyway" : {},
+    "Install anyway" : {},
+    "Install cancelled" : {},
+    "Install even though the check above failed." : {},
+    "Install to %@" : {},
+    "Install to Last Batch (%lld)" : {},
+    "Installed. Launching on %@…" : {},
+    "Installing to %@%@…" : {},
+    "Installing. Wait for it to finish, or Cancel All (⌘.)." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安裝。請等它完成，或全部取消（⌘.）。"
+          }
+        }
+      }
+    },
+    "Just built (%@)" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛建置 (%@)"
+          }
+        }
+      }
+    },
+    "Launch All" : {},
+    "Launch after install" : {},
+    "Launch failed: %@" : {},
+    "Launch the app on every device it was installed on (devicectl devices only)." : {},
+    "Log" : {},
+    "Looking for devices…" : {},
+    "Mixed builds: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "混合 build：%@"
+          }
+        }
+      }
+    },
+    "Name" : {},
+    "New Group" : {},
+    "New build: %@%@" : {},
+    "New group from the checked devices" : {},
+    "No device builds found. Build a scheme for a connected device or Any iOS Device in Xcode." : {},
+    "No devices. Connect an iPhone or iPad with a cable, unlock it and tap Trust." : {},
+    "None of the checked devices can install now. See the note in each row." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "勾選的手機目前都不能安裝，請看各列的說明。"
+          }
+        }
+      }
+    },
+    "Not connected: %@" : {},
+    "Open Build Folder" : {},
+    "Open the app on each device after a successful install. Needs devicectl (not available with ios-deploy)." : {},
+    "Recent Apps" : {},
+    "Recent Xcode Builds" : {},
+    "Refresh devices" : {},
+    "Refresh is available when the install finishes." : {},
+    "Remove Folder" : {},
+    "Rename Group" : {},
+    "Rename…" : {},
+    "Retry" : {},
+    "Retry Failed" : {},
+    "Revert to %@'s last batch" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原成 %@ 上一批"
+          }
+        }
+      }
+    },
+    "Revert to the group" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還原成群組"
+          }
+        }
+      }
+    },
+    "Save" : {},
+    "Scan for builds again" : {},
+    "Search another folder for builds (DerivedData is always searched)" : {},
+    "Show" : {},
+    "Show the log (⇧⌘L)" : {},
+    "Skipped" : {},
+    "Switch" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換"
+          }
+        }
+      }
+    },
+    "Switch to %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換到 %@"
+          }
+        }
+      }
+    },
+    "The build is still being written. Wait a moment." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "build 正在寫入，請稍候。"
+          }
+        }
+      }
+    },
+    "The group gets the checked devices. Install an app with the group once, and choosing that app checks the group again." : {},
+    "This group last installed %@. To install %@ anyway, just press Install." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這組上次裝的是 %1$@。仍要裝 %2$@ 就直接按「安裝」。"
+          }
+        }
+      }
+    },
+    "Trident" : {},
+    "Update with Checked Devices" : {},
+    "Use This Build" : {},
+    "Used for: %@" : {},
+    "Waiting…" : {},
+    "Wi-Fi installs can take several minutes. For a faster install, cancel and connect a USB cable." : {},
+    "iOS %@" : {},
+    "iOS %@ · %@" : {},
+    "⌘%lld has no app (%@ was removed) · not switched, targets unchanged" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘%1$lld 沒有對應的 App（%2$@ 已移除）· 沒有切換，目標不變"
+          }
+        }
+      }
+    },
+    "⌘%lld has no app · not switched, targets unchanged" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘%lld 沒有對應的 App · 沒有切換，目標不變"
+          }
+        }
       }
     }
   },
