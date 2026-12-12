@@ -118,6 +118,10 @@
             {
               "appearance": "dark",
               "value": 0.26
+            },
+            {
+              "appearance": "tinted",
+              "value": 0.28
             }
           ],
           "fill-specializations": [
