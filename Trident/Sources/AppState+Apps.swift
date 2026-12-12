@@ -1,0 +1,142 @@
+//
+//  AppState+Apps.swift
+//  Trident
+//
+//  The sidebar's apps: choosing, switching, ⌘1–9, removing.
+//
+
+import Foundation
+import AppKit
+import SwiftUI
+
+extension AppState {
+    var currentEntry: AppEntry? { currentBundleID.flatMap(roster.entry) }
+
+    /// Apps the user removed from the list: a new build does not add them back by itself.
+    var removedBundleIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: "RemovedBundleIDs") ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: "RemovedBundleIDs") }
+    }
+
+    /// The current app's name for messages: sidebar name, else Info.plist, else file name.
+    var currentAppName: String? {
+        currentEntry?.displayName ?? appInfo?.displayName ?? appURL?.deletingPathExtension().lastPathComponent
+    }
+
+    /// Opens an .app (⌘O, drop, build menu): adds it to the sidebar if needed and shows its page.
+    func selectApp(_ url: URL, source: String) {
+        guard url.pathExtension == "app" else {
+            appendLog("Not an .app bundle: \(url.path)")
+            return
+        }
+        guard let info = try? AppBundleInfo.read(appURL: url) else {
+            appendLog("Could not read Info.plist of \(url.path); choose a device build of an iOS app.")
+            return
+        }
+        let name = info.displayName ?? url.deletingPathExtension().lastPathComponent
+        roster.add(bundleID: info.bundleIdentifier, displayName: name, path: url.path, now: Date())
+        removedBundleIDs.remove(info.bundleIdentifier)
+        if currentBundleID == info.bundleIdentifier {
+            appURL = url            // another build of the same app: checks stay
+        } else {
+            switchApp(to: info.bundleIdentifier)
+        }
+        appendLog("Selected App (\(source)): \(url.path)")
+    }
+
+    /// Shows an app's page: its build, and every check replaced by its last batch (spec §3.1).
+    func switchApp(to bundleID: String) {
+        guard let entry = roster.entry(bundleID) else { return }
+        currentBundleID = bundleID
+        groupOtherApp = nil
+        appURL = bestURL(for: entry)
+        selection = TargetRules.onSwitch(to: bundleID, records: records, groups: groups)
+        announce(UIText.announceSwitched(entry.displayName, basis: basisText))
+        if let url = appURL { appendLog("Switched to \(entry.displayName): \(url.path)") }
+        else { appendLog("Switched to \(entry.displayName): no build found.") }
+    }
+
+    /// The app's chosen build when it still exists, else its newest scanned build.
+    func bestURL(for entry: AppEntry) -> URL? {
+        if let path = entry.preferredPath, FileManager.default.fileExists(atPath: path) {
+            return URL(fileURLWithPath: path)
+        }
+        return builds(of: entry.id).first?.appURL
+    }
+
+    /// Scanned builds of one app, newest first.
+    func builds(of bundleID: String) -> [BuildCandidate] {
+        recentBuilds.filter { $0.info.bundleIdentifier == bundleID }
+    }
+
+    /// ⌘1–⌘9: switches to that app, or beeps and explains an empty number (S8).
+    func switchToSlot(_ slot: Int) {
+        let resolution = roster.resolve(slot: slot)
+        if case .app(let bundleID) = resolution {
+            if bundleID != currentBundleID { switchApp(to: bundleID) }
+            return
+        }
+        NSSound.beep()
+        let item = StatusLine.emptySlotItem(slot: slot, resolution: resolution)
+        showTransient(item)
+        if let item { announce(item.text) }
+    }
+
+    /// VoiceOver announcement when the target changes without the user looking (spec §6).
+    func announce(_ text: String) {
+        guard !isFixture, !SettingsStore.isTestHost else { return }
+        AccessibilityNotification.Announcement(text).post()
+    }
+
+    /// Shows a message alone on the status line for about 4 seconds.
+    func showTransient(_ item: StatusItem?, seconds: Double = 4) {
+        transientTask?.cancel()
+        transientStatus = item
+        guard item != nil else { return }
+        transientTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.transientStatus = nil
+        }
+    }
+
+    /// "Remove from List": its ⌘ number stays empty; builds on disk are untouched.
+    func removeApp(_ bundleID: String) {
+        guard let entry = roster.entry(bundleID) else { return }
+        roster.remove(bundleID: bundleID)
+        removedBundleIDs.insert(bundleID)
+        appendLog("Removed \(entry.displayName) from the list (⌘\(entry.slot.map(String.init) ?? "–") stays empty).")
+        if currentBundleID == bundleID {
+            if let next = roster.entries.first { switchApp(to: next.id) } else {
+                currentBundleID = nil
+                appURL = nil
+                selection = TargetSelection(checked: [], basis: .none)
+            }
+        }
+    }
+
+    func showInFinder(_ bundleID: String) {
+        guard let entry = roster.entry(bundleID), let url = bestURL(for: entry) else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
+    /// Sidebar subtitle data for one app: its newest known build.
+    func newestBuild(of entry: AppEntry) -> (url: URL, info: AppBundleInfo)? {
+        if entry.id == currentBundleID, let url = appURL, let info = appInfo { return (url, info) }
+        if let build = builds(of: entry.id).first { return (build.appURL, build.info) }
+        if let path = entry.preferredPath, let info = try? AppBundleInfo.read(appURL: URL(fileURLWithPath: path)) {
+            return (URL(fileURLWithPath: path), info)
+        }
+        return nil
+    }
+
+    /// Builds of other apps finished after launch join the sidebar (never installed automatically),
+    /// except apps the user removed from the list.
+    func addNewlyBuiltApps() {
+        for build in recentBuilds where build.buildDate > launchedAt && roster.entry(build.info.bundleIdentifier) == nil
+            && !removedBundleIDs.contains(build.info.bundleIdentifier) {
+            roster.add(bundleID: build.info.bundleIdentifier, displayName: build.name, path: build.appURL.path, now: Date())
+            appendLog("New app in the list: \(build.name) (\(build.appURL.path))")
+        }
+    }
+}

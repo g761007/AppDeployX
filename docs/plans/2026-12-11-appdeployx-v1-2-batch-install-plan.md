@@ -15,7 +15,7 @@
 4. **最近 build 清單：所有專案中最近的 10 個**（依 build 時間新到舊）。
 5. **新 build 提示：只針對目前所選 app 的 bundle id**。
 6. **絕不自動安裝**（沒有任何自動安裝的設定）。
-7. **Spike 範圍**：只用 owner 自己的兩支 USB iPhone（以下稱 USB 手機 A／B）和 PhotoKitExample；做 S1、S2（跑 2 次）、S5。**S3（需要第三支）不做；S4（Wi-Fi）不核准，任何 Wi-Fi 安裝都不做。**
+7. **Spike 範圍**：只用 owner 自己的兩支 USB iPhone（以下稱 USB 手機 A／B）和 Lumen；做 S1、S2（跑 2 次）、S5。**S3（需要第三支）不做；S4（Wi-Fi）不核准，任何 Wi-Fi 安裝都不做。**
 8. **完成後**：push `feature/v1.2-batch-install`（一般 push，不 force）並開 PR 到 `main`；不 merge、不打 tag、不 release。版本號依第七節第 14 步改為 1.2.0 (3)。
 9. **實機驗收**（第八節）每一項執行前都要先問 owner，說明用哪支手機（USB 手機 A／B）、做什麼。UDID 與裝置名稱不得寫入檔案、commit、PR、記憶或報告。
 
@@ -29,7 +29,7 @@
 1. **勾選多支手機，一次安裝。** 每支各跑各的，同時進行（預設最多 3 支，spike 後再定）。可以取消單支或全部。沒就緒的手機（未信任、Developer Mode 關閉、iOS 太舊……）**會略過，不會擋住整批**。
 2. **整批結果表。** 每支一列：狀態、原因、下一步、重試。上方有總結（「3/3 已安裝 · 0:12」），相同的錯誤只講一次，可以「只重試失敗的」「全部啟動」「複製摘要」。Log 每行前面標裝置名稱，可以只看某一支。
 3. **記住上一批，「再裝一次 ⌘R」。** 改完程式、build 完，回到 AppDeployX 按 ⌘R。
-4. **具名群組**（例如「iPair 測試機」「PhotoKit 測試機」）。群組會記得**它常用在哪個 app**：選到那個 app，就自動勾好那組手機。沒連上的成員會灰色顯示「不在線」。
+4. **具名群組**（例如「Tidepool 測試機」「Lumen 測試機」）。群組會記得**它常用在哪個 app**：選到那個 app，就自動勾好那組手機。沒連上的成員會灰色顯示「不在線」。
 5. **自動找出最近的 Xcode 裝置 build**（你的新需求）。畫面上列出 DerivedData 裡最近 build 的 `.app`，新的在上面，顯示 app 名稱、版本 (build)、Debug/Release、專案名稱、build 時間，點一下就選好。Xcode build 完會出現「偵測到新 build ［安裝到上一批］」的提示——**只提示，絕不自動安裝**。
 6. **安裝前檢查**：iOS 版本是否低於 app 的最低版本、iPhone-only 的 app 是否遇到 iPad、手機是否在描述檔（provisioning profile）裡。有問題的那支在按安裝前就標出來並略過。
 7. **顯示所選 app 的版本與 build 時間**，整批裝完時發通知（視窗不在前景時）。
@@ -37,7 +37,7 @@
 
 **預估：** 約 **12–14 個工作天**（含測試，不含 owner 實機驗證的等待時間）。若要縮短，可以把「描述檔檢查」和「FSEvents 自動偵測」移到 v1.2.x，約省 2 天。
 
-**動工前要你做（step 0）：** 一個 15–30 分鐘的實機 spike：用終端機同時裝 PhotoKitExample 到 2–3 支 USB 手機（Wi-Fi 那支看你允不允許）。每一次執行我們都會先問你。指令在第五節。
+**動工前要你做（step 0）：** 一個 15–30 分鐘的實機 spike：用終端機同時裝 Lumen 到 2–3 支 USB 手機（Wi-Fi 那支看你允不允許）。每一次執行我們都會先問你。指令在第五節。
 
 **要你回答的問題在第九節**（最重要：群組跟 app 怎麼綁、spike 用哪幾支手機）。
 
@@ -79,7 +79,7 @@
 | Info.plist 欄位 | `MinimumOSVersion`（例：15.0）、`UIDeviceFamily`（例：[1,2]）、`CFBundleShortVersionString`、`CFBundleVersion`、`DTPlatformName = iphoneos` 都讀得到 |
 | 描述檔 | `security cms -D -i <app>/embedded.mobileprovision` 可解出 plist：`ProvisionedDevices`、`ExpirationDate`、`Entitlements.get-task-allow`。**目前接著的 USB 手機，devicectl 給的 `hardware.udid` 和描述檔內的 UDID 格式一致、可直接比對**（只印 true/false，沒輸出 UDID） |
 | 目前連線的手機（只看類型，未記 UDID） | USB iPhone ×2（iOS 18.5、27.2.1），Wi-Fi 隨需連線 iPhone ×3。依 v1.1 紀錄，Wi-Fi 那幾支和第二支 USB 可能是其他同事的 → spike 前要 owner 指定 |
-| spike 用 app | PhotoKitExample.app（Debug-iphoneos，21 MB，MinimumOSVersion 15.0，描述檔到 2027-08-03，`codesign -v` 通過） |
+| spike 用 app | Lumen.app（Debug-iphoneos，21 MB，MinimumOSVersion 15.0，描述檔到 2027-08-03，`codesign -v` 通過） |
 | devicectl 安裝 | `device install app` 一次只接受一個 `--device` → 並行＝同時跑多個 devicectl 程序 |
 
 v1.1 實測：USB iPhone（iOS 18.5）裝一次約 2.4 秒。所以對 USB 來說，並行省的是「人一支一支按」的時間，等待時間本來就短；Wi-Fi 才會長。
@@ -150,7 +150,7 @@ nonisolated struct DeviceGroup: Codable, Identifiable, Equatable, Sendable {
     var bundleIDs: Set<String>      // 跟這個群組綁定的 app
 }
 ```
-- **建議作法：自動記住、可手動改。** 每次用某個群組裝某個 app，就把那個 bundle id 記到該群組（同一個 bundle id 只屬於一個群組，後來的覆蓋前面的）。選到 app 時，若有綁定的群組，就**自動勾好該群組在線的成員**，畫面寫「已套用群組：iPair 測試機」，可以隨時改勾。
+- **建議作法：自動記住、可手動改。** 每次用某個群組裝某個 app，就把那個 bundle id 記到該群組（同一個 bundle id 只屬於一個群組，後來的覆蓋前面的）。選到 app 時，若有綁定的群組，就**自動勾好該群組在線的成員**，畫面寫「已套用群組：Tidepool 測試機」，可以隨時改勾。
 - 沒有群組時，退而記住「這個 bundle id 上次勾的手機」（`lastTargetsByBundleID`），一樣自動勾好。
 - 群組操作：從目前勾選建立、以目前勾選更新、重新命名、刪除；右鍵選單即可，不做獨立編輯器。
 - 存在本機 `UserDefaults`（JSON 編碼）。UDID 只存在 owner 自己 Mac 的偏好設定，不進 repo、log 匯出摘要不帶 UDID。
@@ -163,7 +163,7 @@ nonisolated struct DeviceGroup: Codable, Identifiable, Equatable, Sendable {
   - 半成品判斷：沒有 `_CodeSignature/CodeResources`、或 Info.plist 讀不到、或最後修改時間在 **3 秒內** → 不列出（下一次掃描再看）。
   - 排序：build 時間新到舊；預設只列最近 10 個（「顯示全部」可展開）。
 - 更新時機：開 app 時、按「重新掃描」、app 回到前景時；**選配**用 FSEvents 監看搜尋根目錄（latency 2 秒，只處理路徑含 `/Build/Products/` 且以 `-iphoneos/<x>.app/…` 結尾的事件，再做一次固定深度掃描）。
-- 新 build 提示：偵測到比目前所選 app 更新、且 bundle id 相同（或同一路徑被重 build）的穩定 build →「偵測到新 build：iPair 9.2.2 (1430) · 剛剛 ［安裝到上一批（3 支）］［改選它］［忽略］」。**沒有任何自動安裝的設定。**
+- 新 build 提示：偵測到比目前所選 app 更新、且 bundle id 相同（或同一路徑被重 build）的穩定 build →「偵測到新 build：Tidepool 9.2.2 (1430) · 剛剛 ［安裝到上一批（3 支）］［改選它］［忽略］」。**沒有任何自動安裝的設定。**
 
 ### 4.6 安裝前檢查（`Preflight`，純）
 | 檢查 | 資料來源 | 結果 |
@@ -181,11 +181,11 @@ nonisolated struct DeviceGroup: Codable, Identifiable, Equatable, Sendable {
 
 **目的：** 確認同時跑多個 `devicectl device install app` 是否穩定、是否真的同時進行（或 CoreDevice 內部排隊），決定預設並行數，以及 Wi-Fi 能不能放進同一批。
 
-**範圍：** 只用 owner 自己的手機，由 owner 指定哪幾支。會覆蓋手機上已安裝的 PhotoKitExample（app 資料通常保留，但沒在本專案驗證過）。不做解除安裝、不做啟動（S4 除外，選配）。
+**範圍：** 只用 owner 自己的手機，由 owner 指定哪幾支。會覆蓋手機上已安裝的 Lumen（app 資料通常保留，但沒在本專案驗證過）。不做解除安裝、不做啟動（S4 除外，選配）。
 
 **準備（唯讀，不需同意）：**
 ```bash
-APP="$(echo ~/Library/Developer/Xcode/DerivedData/SFPhotoKitExample-*/Build/Products/Debug-iphoneos/PhotoKitExample.app)"
+APP="$(echo ~/Library/Developer/Xcode/DerivedData/Lumen-*/Build/Products/Debug-iphoneos/Lumen.app)"
 OUT="$(mktemp -d)"
 xcrun devicectl list devices            # owner 從清單指定 A、B（USB）、C（第三支 USB，可選）、W（Wi-Fi，可選）
 A='<owner 指定的 USB 手機 1 的 UDID>'; B='<USB 手機 2>'; C='<USB 手機 3，可選>'; W='<Wi-Fi 手機，可選>'
@@ -227,7 +227,7 @@ wait; echo "total=$(( $(date +%s) - T0 ))s"
 **S5 選配：同時啟動（需同意）**
 ```bash
 for D in "$A" "$B"; do
-  xcrun devicectl device process launch --device "$D" --terminate-existing com.sunfun.PhotoKitExample \
+  xcrun devicectl device process launch --device "$D" --terminate-existing com.example.Lumen \
     --json-output "$OUT/launch-$D.json" > /dev/null 2>&1 & 
 done; wait
 ```
@@ -246,7 +246,7 @@ for f in "$OUT"/*.json; do printf '%s ' "$(basename "$f" | sed -E 's/-[0-9A-F-]{
 
 **預估：** owner 在場 15–30 分鐘。
 
-### 5.1 Spike 結果（2026-12-11，owner 核准；USB 手機 A＝iOS 18.5、USB 手機 B＝iOS 27.2.1；PhotoKitExample Debug-iphoneos）
+### 5.1 Spike 結果（2026-12-11，owner 核准；USB 手機 A＝iOS 18.5、USB 手機 B＝iOS 27.2.1；Lumen Debug-iphoneos）
 
 執行方式：跟上面的指令相同（`xcrun devicectl device install app … --json-output`），UDID 只放在 shell 變數，JSON 看完即刪。安裝前先確認兩支都在 app 的描述檔內（只印 true/false）。S3（第三支）與 S4（Wi-Fi）**沒有做**（第〇節第 7 點）。
 
@@ -335,7 +335,7 @@ for f in "$OUT"/*.json; do printf '%s ' "$(basename "$f" | sed -E 's/-[0-9A-F-]{
 
 1. **群組跟 app 怎麼綁？** 建議：用某群組裝某 app 後**自動記住**，下次選到那個 app 就自動勾好那組（可隨時改）。另一種：只有你在群組上手動「綁定此 app」才會自動勾。
 2. **spike 用哪幾支手機？** 目前 USB 接著 2 支 iPhone（iOS 18.5、27.2.1）；依 v1.1 紀錄其中可能有同事的手機。請指定 2–3 支你自己的 USB 手機，以及 Wi-Fi 那支要不要測。
-3. **spike 用 PhotoKitExample 可以嗎？** 會覆蓋手機上的這個 app。
+3. **spike 用 Lumen 可以嗎？** 會覆蓋手機上的這個 app。
 4. **預檢失敗時「略過」還是只「警告」？** 建議：略過，但提供「仍要安裝」。
 5. **描述檔檢查和 FSEvents 自動偵測，要放 v1.2 還是 v1.2.x？** 都放 v1.2 約 13 天；兩個都移出約 11 天（最近 build 清單仍可用「重新掃描」）。
 6. **最近 build 清單要列多少？** 建議：所有專案的最近 10 個，可展開全部；另一種是只列「跟目前群組綁定的 app」。

@@ -1,0 +1,49 @@
+# Using Trident
+
+This page covers the everyday workflow: apps, devices, installing, results, keyboard shortcuts, Wi-Fi devices and where Trident looks for builds. Back to the [README](../README.md).
+
+## How to use
+
+1. **Apps** (sidebar, top): every app you build in Xcode while Trident runs appears here, numbered ⌘1–⌘9 in the order it was added. You can also drop an `.app` on the window or choose **File ▸ Choose .app…** (⌘O). The numbers never move: removing an app (right-click ▸ **Remove from List**) leaves its number empty, and pressing an empty number only beeps and says so.
+2. **Choose an app** (click, ⌘1–⌘9, or ⌘K to move to the list). Its page shows the build (with a build menu for Debug, Release and other folders) and one row per device. The checks become **that app's last batch**: the devices you installed it to last time, connected or not. An app you never installed starts with nothing checked.
+3. **Check devices** in the table, or pick a group in the device menu of the bottom bar (**Save Checked Devices as Group…** makes one). The table header shows the counts and where the checks come from (*Based on Lumen's last batch*, *Edited · Revert*).
+4. **Install** with the button in the bottom bar or ⌘R. It reads the build on disk at that moment, installs to the checked devices that are ready, and skips the rest with the reason in their row. The second line of the bottom bar tells you what to look at first (orange = warning).
+5. **Results stay on the app's page.** Retry a failed device (⌥⌘R retries all failed); if Xcode built a new version meanwhile, the buttons say *Retry → (319)* before you press them. Cancel one device or all (⌘.).
+6. **Log** (⌥⌘L or the toolbar): a drawer above the bottom bar, filterable by device. Hide the sidebar with ⌃⌘S.
+
+Nothing is ever installed automatically.
+
+## What Trident does for you
+
+- **Which build goes where:** results belong to their app's page; switching apps replaces the checks with that app's last batch; the bottom bar names the exact build and devices; ⌘ numbers are fixed.
+- **Several devices at once:** up to 3 installs at the same time (`ios-deploy` and Wi-Fi devices one at a time). One device failing never stops the others. To change the limit, see [Advanced settings](advanced-settings.md#installs-at-the-same-time).
+- **Checks before installing:** iOS older than the app's minimum, iPhone-only app on an iPad (or the reverse), device missing from the provisioning profile, expired profile. Click the orange tag to read why; **Install anyway** applies to that device, that app and that build only, and a new build turns the check back on.
+- **Clear results:** one row per device with the installed build, the cause of a failure and the next step; counts that always add up ("3 devices: 2 installed · 1 skipped"); a notification when a batch finishes while you are in another app. When an install fails, see [Troubleshooting](troubleshooting.md).
+- **On device:** each row shows what Trident last installed on that device ("On device: Lumen (317) · yesterday").
+- **Accessibility:** VoiceOver labels, and announcements when the target changes.
+- **Language:** the interface is in English and Traditional Chinese.
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| ⌘1–⌘9 | Choose the app with that number |
+| ⌘K | Move to the app list |
+| ⌘O | Choose an `.app` (**File ▸ Choose .app…**) |
+| ⌘R | Install |
+| ⌥⌘R | Retry all failed devices |
+| ⌘. | Cancel all |
+| ⇧⌘R | Refresh devices |
+| ⌥⌘L | Show or hide the log |
+| ⌃⌘S | Show or hide the sidebar |
+
+## Wi-Fi devices
+
+- A device paired for network use (Xcode > Devices and Simulators > Connect via network) shows up as **Wi-Fi** when it is reachable.
+- Before installing, Trident opens the connection (up to 20 seconds); if the device can't be reached you get a clear message. Wi-Fi installs are slower and stop after 10 minutes. `ios-deploy` is USB only.
+
+## Where Trident finds builds
+
+- The newest device builds (`*-iphoneos/*.app`) of each app in DerivedData, plus folders you add from the build menu.
+- A rebuilt app updates in place and is marked *Just built*.
+- You can always drop an `.app` on the window or choose it with ⌘O.

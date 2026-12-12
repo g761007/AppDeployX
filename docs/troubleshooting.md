@@ -1,0 +1,20 @@
+# Troubleshooting
+
+When an install fails, the row says what went wrong and what to do; the full tool output is in the log (⌥⌘L). Back to the [README](../README.md).
+
+| Message | What to do |
+|---------|------------|
+| *&lt;device&gt; doesn't trust this Mac* | Unlock the device, tap **Trust** when asked (or pair it in Xcode > Devices and Simulators), then refresh (⇧⌘R). |
+| *Developer Mode is off on &lt;device&gt;* | Turn it on in Settings > Privacy & Security > Developer Mode, restart the device, then try again. |
+| *This build's provisioning profile doesn't include &lt;device&gt;* | Add the device to the profile and rebuild, or use a build whose profile includes it. |
+| *&lt;device&gt; is locked* | Unlock the device and try again. |
+| *The provisioning profile or signing certificate has expired* | Renew the profile or certificate, rebuild, then try again. |
+| *Not enough storage on &lt;device&gt;* | Free up space on the device and try again. |
+| *&lt;device&gt; was not found* | Check the USB cable and that the device is unlocked, then refresh. |
+| *Can't reach &lt;device&gt; over Wi-Fi* / *The Wi-Fi install … timed out* | Keep the device unlocked, awake and on the same network as this Mac, or connect it with a USB cable. |
+| *Xcode's command line tools were not found* | Install Xcode (provides devicectl), or run `brew install ios-deploy`. |
+| *Can't find a build of &lt;app&gt;* | The build was cleaned or built to another folder: build again, or choose the `.app` (⌘O). |
+
+If a message isn't recognized, Trident shows the tool's own message; press **Copy** in the log to share the full output.
+
+A device skipped by a check before installing (orange tag) is not an install failure: click the tag to read why. See *Checks before installing* in [Using Trident](usage.md#what-trident-does-for-you).

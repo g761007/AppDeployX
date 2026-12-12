@@ -1,0 +1,50 @@
+{
+  "info": {
+    "arguments": [
+      "devicectl",
+      "device",
+      "process",
+      "launch",
+      "--device",
+      "<udid>",
+      "<path>",
+      "--json-output",
+      "<tmp>"
+    ],
+    "commandType": "devicectl.device.process.launch",
+    "environment": {},
+    "jsonVersion": 5,
+    "outcome": "success",
+    "version": "651.31"
+  },
+  "result": {
+    "deviceIdentifier": "00000000-0000-0000-0000-000000000000",
+    "launchOptions": {
+      "activatedWhenStarted": true,
+      "arguments": [],
+      "environmentVariables": {
+        "TERM": "vt100"
+      },
+      "platformSpecificOptions": {},
+      "startStopped": false,
+      "terminateExistingInstances": true,
+      "user": {
+        "active": true
+      }
+    },
+    "process": {
+      "auditToken": [
+        4294967295,
+        501,
+        501,
+        501,
+        501,
+        81347,
+        0,
+        210303
+      ],
+      "executable": "file:///private/var/containers/Bundle/Application/00000000-0000-0000-0000-000000000000/Lumen.app/Lumen",
+      "processIdentifier": 81347
+    }
+  }
+}
