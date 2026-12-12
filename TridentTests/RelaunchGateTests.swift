@@ -1,3 +1,5 @@
+import Foundation
+import Sparkle
 import Testing
 @testable import Trident
 
@@ -17,6 +19,26 @@ struct RelaunchGateTests {
         gate.batchEnded()
         #expect(relaunched == 1)
         gate.batchEnded()                 // a later batch does not relaunch again
+        #expect(relaunched == 1)
+    }
+
+    /// Sparkle finds optional delegate methods by Objective-C selector. A Swift label that only
+    /// "nearly matches" compiles, but Sparkle never calls it, so the gate would be dead.
+    @MainActor @Test func sparkleReachesTheGateThroughItsSelector() {
+        let delegate = UpdaterDelegate()
+        #expect(delegate.responds(to: NSSelectorFromString("updater:shouldPostponeRelaunchForUpdate:untilInvokingBlock:")))
+
+        delegate.isBusy = { true }
+        let updater = SPUUpdater(hostBundle: .main, applicationBundle: .main,
+                                 userDriver: SPUStandardUserDriver(hostBundle: .main, delegate: nil),
+                                 delegate: delegate)       // never started
+        var relaunched = 0
+        let asSparkleSeesIt: SPUUpdaterDelegate = delegate
+        let postponed = asSparkleSeesIt.updater?(updater, shouldPostponeRelaunchForUpdate: .empty(),
+                                                 untilInvokingBlock: { relaunched += 1 })
+        #expect(postponed == true)
+        #expect(relaunched == 0)
+        delegate.gate.batchEnded()
         #expect(relaunched == 1)
     }
 }
