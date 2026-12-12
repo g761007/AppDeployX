@@ -1,12 +1,12 @@
-# Releasing AppDeployX
+# Releasing Trident
 
-AppDeployX ships as a Developer ID signed, notarized zip on GitHub Releases. From the first
+Trident (formerly AppDeployX) ships as a Developer ID signed, notarized zip on GitHub Releases. From the first
 release that contains Sparkle, the same zip is also offered by:
 
-- **Sparkle** (in-app updates): the appcast at `https://g761007.github.io/AppDeployX/appcast.xml`,
+- **Sparkle** (in-app updates): the appcast at `https://g761007.github.io/trident-ios/appcast.xml`,
   served by GitHub Pages from this repository's `gh-pages` branch.
-- **Homebrew**: the `appdeployx` cask in the `g761007/homebrew-tap` repository
-  (`brew install --cask g761007/tap/appdeployx`).
+- **Homebrew**: the `trident-ios` cask in the `g761007/homebrew-tap` repository
+  (`brew install --cask g761007/tap/trident-ios`).
 
 Every step that publishes something (tag, GitHub release, `gh-pages` push, tap push) needs the
 owner's approval. The scripts only write local files.
@@ -26,7 +26,7 @@ known folder (for example `scripts/release.sh`, which uses `build/release/Source
 `<SourcePackages>/artifacts/sparkle/Sparkle/bin/`. To fetch them without a full release run:
 
 ```bash
-xcodebuild -resolvePackageDependencies -project AppDeployX.xcodeproj -clonedSourcePackagesDirPath build/SourcePackages
+xcodebuild -resolvePackageDependencies -project Trident.xcodeproj -clonedSourcePackagesDirPath build/SourcePackages
 SPARKLE_BIN=build/SourcePackages/artifacts/sparkle/Sparkle/bin
 ```
 
@@ -49,7 +49,7 @@ manual install or Homebrew), so keep the backup.
 
 ### 2. Put the public key in the app
 
-Replace the placeholder in `Config/AppDeployX-Info.plist`:
+Replace the placeholder in `Config/Trident-Info.plist`:
 
 ```xml
 <key>SUPublicEDKey</key>
@@ -61,7 +61,7 @@ The public key is not a secret; commit the change. Check that the placeholder is
 
 ```bash
 grep -rn REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY Config/ || echo "placeholder removed"
-/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' Config/AppDeployX-Info.plist
+/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' Config/Trident-Info.plist
 ```
 
 `scripts/release.sh` refuses to run while the placeholder is present, and compares the key in
@@ -71,8 +71,8 @@ the built app with `generate_keys -p` before signing.
 
 - Create the `gh-pages` branch with only `.nojekyll` (and later `appcast.xml`) and enable GitHub
   Pages for it. `scripts/prepare-update.sh` creates `appcast.xml` on first use.
-- Add `Casks/appdeployx.rb` to `g761007/homebrew-tap` (the tap already exists for other tools),
-  starting from `packaging/homebrew/Casks/appdeployx.rb`.
+- Add `Casks/trident-ios.rb` to `g761007/homebrew-tap` (the tap already exists for other tools),
+  starting from `packaging/homebrew/Casks/trident-ios.rb`.
 
 ## Each release
 
@@ -95,11 +95,11 @@ the built app with `generate_keys -p` before signing.
    3. `Sparkle.framework/Versions/B/Autoupdate`
    4. `Sparkle.framework/Versions/B/Updater.app`
    5. `Sparkle.framework`
-   6. `AppDeployX.app`
+   6. `Trident.app`
 
    Sparkle ships these parts ad-hoc signed; notarization rejects the app if any of them keeps
    that signature. The script checks that every part carries the app's team and the hardened
-   runtime, then notarizes, staples and verifies, and writes `dist/AppDeployX-<version>.zip`
+   runtime, then notarizes, staples and verifies, and writes `dist/Trident-<version>.zip`
    and its `.sha256`. If codesign or notarytool fails, stop and look at the error; do not change
    keychain settings to get around it.
 
@@ -110,7 +110,7 @@ the built app with `generate_keys -p` before signing.
 4. **Prepare the appcast and the cask** (local only):
 
    ```bash
-   scripts/prepare-update.sh dist/AppDeployX-<version>.zip <gh-pages checkout> "$(brew --repository g761007/tap)"
+   scripts/prepare-update.sh dist/Trident-<version>.zip <gh-pages checkout> "$(brew --repository g761007/tap)"
    ```
 
    It downloads the published asset and stops unless it matches the `.sha256`, signs the zip
@@ -138,8 +138,23 @@ The cask declares `auto_updates true`, so Homebrew leaves updating to Sparkle: a
 `brew upgrade --greedy` always reinstalls the same signed zip. Both channels download the same
 GitHub release asset.
 
-## Users of 1.2.0 and earlier
+## Frozen after 1.3.0
 
-Those versions have no Sparkle, so they cannot update themselves. They install the first
-Sparkle release once by hand (or with Homebrew); later versions arrive through
-**AppDeployX ▸ Check for Updates…**.
+Sparkle only updates an app with the same bundle id and the same Team ID, and it installs into
+the existing path and file name. After 1.3.0 ships, never change:
+
+- the bundle id `io.github.g761007.trident-ios`,
+- the Developer ID team that signs the app,
+- `SUFeedURL` (`https://g761007.github.io/trident-ios/appcast.xml`),
+- the file name `Trident.app`.
+
+The repository is renamed from `AppDeployX` to `trident-ios` before Pages is enabled: GitHub
+redirects the repository web and git URLs, but not project Pages URLs. Never create a new
+repository called `AppDeployX`.
+
+## Users of AppDeployX 1.2.0 and earlier
+
+Those versions have no Sparkle and a different bundle id (`com.tw.AppDeployX`), so they cannot
+update themselves. They install Trident once by hand (or with Homebrew); on first launch Trident
+copies their settings from the old domain without changing it. Later versions arrive through
+**Trident ▸ Check for Updates…**.
