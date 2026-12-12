@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Trident
 
-/// The target bar's second line: order, merging, colour and "+N" (spec §3.3–3.8).
+/// The target bar's second line: order, merging and colour (spec §3.3–3.8, design QA order).
 struct StatusLineTests {
     func item(_ level: StatusItem.Level, _ text: String, warning: Bool = false, order: Int = 0) -> StatusItem {
         StatusItem(level: level, isWarning: warning, text: text, order: order)
@@ -15,36 +15,65 @@ struct StatusLineTests {
     }
 
     @Test func itemsAreOrderedByLevelThenTableOrder() {
-        let composed = StatusLine.compose([item(.info, "i"), item(.attention, "b", order: 1), item(.attention, "a", order: 0),
-                                           item(.buildChanged, "c")], maxVisible: 9)
-        #expect(composed.visible.map(\.text) == ["a", "b", "c", "i"])
+        let composed = StatusLine.compose([item(.info, "i"), item(.skipped, "b", order: 1), item(.skipped, "a", order: 0),
+                                           item(.failure, "f"), item(.blocking, "x"), item(.decision, "d")])
+        #expect(composed.items.map(\.text) == ["d", "x", "f", "a", "b", "i"])
     }
 
     @Test func oneOrangeItemMakesTheWholeLineOrange() {
-        #expect(StatusLine.compose([item(.info, "grey"), item(.attention, "orange", warning: true)]).isWarning)
+        #expect(StatusLine.compose([item(.info, "grey"), item(.skipped, "orange", warning: true)]).isWarning)
         #expect(!StatusLine.compose([item(.info, "grey")]).isWarning)
-        // An orange item behind "+N" still colours the line.
-        #expect(StatusLine.compose([item(.blocking, "x"), item(.attention, "o", warning: true)]).isWarning)
+        // An orange item at the end of the line still colours the whole line.
+        #expect(StatusLine.compose([item(.blocking, "x"), item(.skipped, "o", warning: true)]).isWarning)
     }
 
-    @Test func aBlockingReasonPutsEverythingElseBehindPlusN() {
-        let composed = StatusLine.compose([item(.attention, "offline", warning: true), item(.blocking, "no build"),
-                                           item(.info, "just built")], maxVisible: 3)
-        #expect(composed.visible.map(\.text) == ["no build"])
-        #expect(composed.overflow.map(\.text) == ["offline", "just built"])
+    /// No "+N": every message is on the line, in order, whatever the text length or language,
+    /// so English and Traditional Chinese show the same messages (AF05 showed +2 vs +1).
+    @Test func everyMessageIsOnTheLineWhateverItsLength() {
+        let short = [item(.skipped, "D", warning: true), item(.failure, "A"), item(.info, "i")]
+        let long = short.map { var l = $0; l.text = String(repeating: l.text, count: 80); return l }
+        #expect(StatusLine.compose(short).items.map(\.level) == [.failure, .skipped, .info])
+        #expect(StatusLine.compose(long).items.map(\.level) == StatusLine.compose(short).items.map(\.level))
+        #expect(StatusLine.compose(short).fullText == "A · D · i")
     }
 
-    @Test func whatDoesNotFitGoesBehindPlusN() {
-        let composed = StatusLine.compose([item(.attention, "a"), item(.buildChanged, "b"), item(.info, "c")], maxVisible: 2)
-        #expect(composed.visible.map(\.text) == ["a", "b"])
-        #expect(composed.overflow.map(\.text) == ["c"])
+    @Test func aBlockingReasonComesBeforeSkippedDevicesAndInfo() {
+        let composed = StatusLine.compose([item(.skipped, "offline", warning: true), item(.blocking, "no build"),
+                                           item(.info, "just built")])
+        #expect(composed.items.map(\.text) == ["no build", "offline", "just built"])
+    }
+
+    /// AF08: after a new build, the resumed check is said first, before the preflight name.
+    @Test func af08ResumedCheckComesBeforeThePreflightName() {
+        let composed = StatusLine.compose(StatusLine.items(context {
+            $0.build = .ready(buildNumber: "319"); $0.checkedCount = 3; $0.willInstall = 2
+            $0.blockedNames = ["Test D"]; $0.resumedOverrides = [("Test D", "318")]; $0.justBuilt = "319" }))
+        #expect(composed.items.map(\.text) == [
+            "Lumen was just built (319) · Install Anyway on Test D was for 318 only; the check is back on",
+            "Test D stopped by the preflight check"])
+    }
+
+    /// AF13: a group last used for another app asks first (M2), before not-connected names.
+    @Test func af13GroupQuestionComesBeforeNotConnected() {
+        let composed = StatusLine.compose(StatusLine.items(context {
+            $0.checkedCount = 2; $0.willInstall = 1; $0.offlineNames = ["Test D"]; $0.justBuilt = "318"
+            $0.groupOtherApp = ("Tidepool", "com.example.tidepool") }))
+        #expect(composed.items.map(\.level) == [.decision, .skipped, .info])
+        #expect(composed.items.first?.action == .switchApp(bundleID: "com.example.tidepool"))
+        #expect(composed.items.first?.text == "This group last installed Tidepool. To install Lumen anyway, just press Install.")
+    }
+
+    /// AF05: a failure and its next step come before the preflight-skipped name.
+    @Test func af05FailureComesBeforeThePreflightName() {
+        let composed = StatusLine.compose(StatusLine.items(context {
+            $0.checkedCount = 3; $0.willInstall = 2; $0.failedNames = ["Test A"]; $0.blockedNames = ["Test D"] }))
+        #expect(composed.items.map(\.text) == ["Test A failed: see the row, then Retry", "Test D stopped by the preflight check"])
     }
 
     @Test func theEmptySlotMessageIsShownAlone() throws {
         let slot = try #require(StatusLine.emptySlotItem(slot: 3, resolution: .empty(removedName: "Orbit Notes")))
         let composed = StatusLine.compose([item(.blocking, "x"), item(.info, "y")], transient: slot)
-        #expect(composed.visible == [slot])
-        #expect(composed.overflow.isEmpty)
+        #expect(composed.items == [slot])
         #expect(slot.text == "⌘3 has no app (Orbit Notes was removed) · not switched, targets unchanged")
         #expect(StatusLine.emptySlotItem(slot: 1, resolution: .app(bundleID: "x")) == nil)
     }
@@ -60,7 +89,7 @@ struct StatusLineTests {
     @Test func s3OfflineDevicesAreNamedInOneMergedItem() {
         let items = StatusLine.items(context { $0.checkedCount = 3; $0.offlineNames = ["Test C", "Test D"] })
         #expect(items.count == 1)
-        #expect(items[0].level == .attention)
+        #expect(items[0].level == .skipped)
         #expect(items[0].isWarning)
         #expect(items[0].text == "Test C and Test D not connected · will be skipped")
     }
@@ -79,19 +108,27 @@ struct StatusLineTests {
 
     @Test func s5RetryWithANewBuildSaysSoBeforeRetrying() {
         let items = StatusLine.items(context { $0.build = .ready(buildNumber: "319"); $0.retryNewBuild = ("319", "318"); $0.justBuilt = "319"; $0.failedNames = ["Test A"] })
-        #expect(items.map(\.level) == [.attention])      // "just built" is not repeated
+        #expect(items.map(\.level) == [.decision])       // "just built" is not repeated
         #expect(items[0].text == "Lumen was just built (319). The last batch was (318): retrying installs 319.")
         // It replaces the plain "failed" message and comes before other skipped devices.
         let both = StatusLine.compose(StatusLine.items(context {
-            $0.retryNewBuild = ("319", "318"); $0.failedNames = ["Test A"]; $0.checkedCount = 3; $0.blockedNames = ["Test D"] }), maxVisible: 1)
-        #expect(both.visible.first?.text.hasPrefix("Lumen was just built (319)") == true)
-        #expect(both.overflow.map(\.text) == ["Test D stopped by the preflight check"])
+            $0.retryNewBuild = ("319", "318"); $0.failedNames = ["Test A"]; $0.checkedCount = 3; $0.blockedNames = ["Test D"] }))
+        #expect(both.items.first?.text.hasPrefix("Lumen was just built (319)") == true)
+        #expect(both.items.dropFirst().map(\.text) == ["Test D stopped by the preflight check"])
     }
 
     @Test func s6ResumedCheckNamesTheDeviceAndTheOldBuild() {
         let items = StatusLine.items(context { $0.build = .ready(buildNumber: "319"); $0.resumedOverrides = [("Test D", "318")] })
-        #expect(items.map(\.level) == [.buildChanged])
+        #expect(items.map(\.level) == [.decision])
         #expect(items[0].text == "Lumen was just built (319) · Install Anyway on Test D was for 318 only; the check is back on")
+    }
+
+    /// AF07: devices still on the old build after a retry are an orange warning (line starts with ⚠).
+    @Test func af07MixedBuildsIsAWarning() {
+        let composed = StatusLine.compose(StatusLine.items(context {
+            $0.build = .ready(buildNumber: "319"); $0.mixedBuilds = (["Test B"], "318", 2, "319") }))
+        #expect(composed.isWarning)
+        #expect(composed.items.map(\.text) == ["Test B still on (318). Install updates both to 319."])
     }
 
     @Test func s1JustBuiltIsGreyInformation() {
@@ -108,7 +145,7 @@ struct StatusLineTests {
 
     @Test func aGroupUsedForAnotherAppOnlyAsksAndOffersTheSwitch() {
         let items = StatusLine.items(context { $0.groupOtherApp = ("Tidepool", "com.example.tidepool") })
-        #expect(items.map(\.level) == [.info])
+        #expect(items.map(\.level) == [.decision])
         #expect(items[0].action == .switchApp(bundleID: "com.example.tidepool"))
     }
 

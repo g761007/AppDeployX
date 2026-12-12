@@ -21,7 +21,7 @@ nonisolated enum UIText {
     static func buildMissing(_ app: String) -> String {
         String(localized: "Can't find a build of \(app). It may have been cleaned, or built to another folder. Install comes back when a build appears.")
     }
-    static var chooseAppAction: String { String(localized: "Choose .app…") }
+    static var chooseAppAction: String { String(localized: "Choose .app…") + " ⌘O" }
     static var buildUnreadable: String { String(localized: "The build is still being written. Wait a moment.") }
     static func neverInstalled(_ app: String) -> String {
         String(localized: "\(app) hasn't been installed yet, so nothing is checked. Check the devices to install to, then press Install; they will be remembered.")

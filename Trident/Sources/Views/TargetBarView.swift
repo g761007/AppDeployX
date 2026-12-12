@@ -149,41 +149,31 @@ struct TargetBarView: View {
     }
 }
 
-/// Line 2: the most important messages, one ⚠ when any is a warning, the rest behind "+N".
+/// Line 2: every message in priority order, joined with "·", cut at the end when it does not
+/// fit (the same in every language). One ⚠ when any is a warning. Actions ("Switch to
+/// Tidepool", "Choose .app… ⌘O") are link buttons after the text, so they are never cut; the
+/// tooltip and VoiceOver get the whole line.
 struct StatusLineView: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        let items = state.statusItems
-        ViewThatFits(in: .horizontal) {
-            line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 3))
-            line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 2))
-            line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 1))
-            // Last resort: one message, cut at the end (full text in the tooltip); the bar never grows.
-            line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 1), fits: false)
-        }
-        .font(.callout)
-    }
-
-    private func line(_ composed: ComposedStatus, fits: Bool = true) -> some View {
-        HStack(spacing: 4) {
-            if composed.isWarning { Text("⚠").accessibilityLabel(Text("Warning")) }
-            ForEach(Array(composed.visible.enumerated()), id: \.offset) { i, item in
-                if i > 0 { Text("·") }
-                Text(item.text).lineLimit(1).help(item.text)
+        let composed = StatusLine.compose(state.statusItems, transient: state.transientStatus)
+        HStack(spacing: 6) {
+            Text((composed.isWarning ? "⚠ " : "") + composed.fullText)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .foregroundStyle(composed.isWarning ? Color.orange : Color.secondary)
+                .help(composed.fullText)
+                .accessibilityLabel(Text((composed.isWarning ? String(localized: "Warning") + ". " : "") + composed.fullText))
+            ForEach(Array(composed.items.enumerated()), id: \.offset) { _, item in
                 if let title = item.actionTitle, let action = item.action {
-                    Button(title) { perform(action) }.buttonStyle(.link)
+                    Button(title) { perform(action) }
+                        .buttonStyle(.link)
+                        .fixedSize()
                 }
             }
-            if !composed.overflow.isEmpty {
-                Text("+\(composed.overflow.count)")
-                    .help(composed.overflow.map(\.text).joined(separator: "\n"))
-                    .accessibilityLabel(Text(composed.overflow.map(\.text).joined(separator: ". ")))
-            }
         }
-        .foregroundStyle(composed.isWarning ? Color.orange : Color.secondary)
-        .truncationMode(.tail)
-        .fixedSize(horizontal: fits, vertical: false)
+        .font(.callout)
     }
 
     private func perform(_ action: StatusItem.Action) {

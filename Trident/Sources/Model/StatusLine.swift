@@ -7,16 +7,20 @@ import Foundation
 
 /// One message for the target bar's second line.
 nonisolated struct StatusItem: Equatable, Sendable {
-    /// Lower comes first. Level 1 hides the others behind "+N".
+    /// Lower comes first (design QA order): what just happened or needs a decision, then why
+    /// Install is unavailable, then failures and their next step, then skipped devices, then info.
     nonisolated enum Level: Int, Comparable, Sendable {
-        /// Why Install is unavailable.
-        case blocking = 1
-        /// Devices that will be skipped, or failed.
-        case attention = 2
-        /// The build changed (resumed check, mixed builds). A retry onto a new build is level 2.
-        case buildChanged = 3
-        /// Basis, just built, imports: grey.
-        case info = 4
+        /// Just happened or needs a decision: the group was last used for another app, the build
+        /// changed (retry onto a new build, resumed check, mixed builds).
+        case decision = 1
+        /// Why Install is unavailable, and what to do.
+        case blocking = 2
+        /// Failed devices: see the row, then Retry.
+        case failure = 3
+        /// Checked devices that will be skipped: not connected, stopped by the preflight check.
+        case skipped = 4
+        /// Just built, a newer build elsewhere, imports: grey.
+        case info = 5
 
         static func < (a: Level, b: Level) -> Bool { a.rawValue < b.rawValue }
     }
@@ -36,12 +40,15 @@ nonisolated struct StatusItem: Equatable, Sendable {
     var order = 0
 }
 
-/// What the line shows: the items in front, the rest behind "+N".
+/// What the line shows: every message in priority order, joined with "·". The view cuts the
+/// end when it does not fit, so the same messages show in every language (no "+N").
 nonisolated struct ComposedStatus: Equatable, Sendable {
-    var visible: [StatusItem]
-    var overflow: [StatusItem]
+    var items: [StatusItem]
     /// Any item is a warning: the whole line is orange and starts with one ⚠.
     var isWarning: Bool
+
+    /// The whole line as plain text, for the tooltip and VoiceOver.
+    var fullText: String { items.map(\.text).joined(separator: " · ") }
 }
 
 /// The state the second line is written from. Names are display names, never UDIDs.
@@ -81,22 +88,15 @@ nonisolated struct StatusContext: Sendable {
 
 /// Orders, merges and words the second line (spec §3.3–3.8, §5). Pure, unit tested.
 nonisolated enum StatusLine {
-    /// - Parameters:
-    ///   - transient: the empty-⌘ message: shown alone while it lasts.
-    ///   - maxVisible: how many items fit; the view picks it by width.
-    static func compose(_ items: [StatusItem], transient: StatusItem? = nil, maxVisible: Int = 2) -> ComposedStatus {
+    /// - Parameter transient: the empty-⌘ message: shown alone while it lasts.
+    static func compose(_ items: [StatusItem], transient: StatusItem? = nil) -> ComposedStatus {
         if let transient {
-            return ComposedStatus(visible: [transient], overflow: [], isWarning: transient.isWarning)
+            return ComposedStatus(items: [transient], isWarning: transient.isWarning)
         }
         let sorted = items.enumerated()
             .sorted { ($0.element.level, $0.element.order, $0.offset) < ($1.element.level, $1.element.order, $1.offset) }
             .map(\.element)
-        let isWarning = sorted.contains { $0.isWarning }
-        let blocking = sorted.filter { $0.level == .blocking }
-        let front = blocking.isEmpty ? sorted : blocking
-        let visible = Array(front.prefix(max(1, maxVisible)))
-        let overflow = sorted.filter { item in !visible.contains(item) }
-        return ComposedStatus(visible: visible, overflow: overflow, isWarning: isWarning)
+        return ComposedStatus(items: sorted, isWarning: sorted.contains { $0.isWarning })
     }
 
     /// Every message that applies now, unordered. Same-kind devices are merged into one item.
@@ -107,7 +107,7 @@ nonisolated enum StatusLine {
             items.append(StatusItem(level: level, isWarning: warning, text: text, action: action, actionTitle: title, order: order))
         }
 
-        // Level 1, in the order of spec §3.3.
+        // Why Install is unavailable, in the order of spec §3.3.
         guard let app = c.appName else {
             add(.blocking, warning: false, UIText.noApp)
             return items
@@ -131,41 +131,43 @@ nonisolated enum StatusLine {
             }
         }
 
-        // Level 2.
+        // Failures and skipped devices.
         let allOfflineShown = c.willInstall == 0 && c.checkedCount > 0 && c.offlineNames.count == c.checkedCount
-        // Retrying would install a newer build (S5): said first, instead of the plain "failed".
+        // Retrying would install a newer build (S5): a decision, said first, instead of the plain "failed".
         if let r = c.retryNewBuild {
-            add(.attention, warning: true, UIText.retryNewBuild(app: app, new: r.new, old: r.old), order: -1)
+            add(.decision, warning: true, UIText.retryNewBuild(app: app, new: r.new, old: r.old), order: 0)
         } else if !c.failedNames.isEmpty && !c.isInstalling {
-            add(.attention, warning: true, UIText.failed(UIText.names(c.failedNames)), order: 0)
+            add(.failure, warning: true, UIText.failed(UIText.names(c.failedNames)))
         }
         if !c.offlineNames.isEmpty && !allOfflineShown {
-            add(.attention, warning: true, UIText.someOffline(UIText.names(c.offlineNames)), order: 1)
+            add(.skipped, warning: true, UIText.someOffline(UIText.names(c.offlineNames)), order: 0)
         }
         if !c.blockedNames.isEmpty {
-            add(.attention, warning: true, UIText.preflightSkipped(UIText.names(c.blockedNames)), order: 2)
+            add(.skipped, warning: true, UIText.preflightSkipped(UIText.names(c.blockedNames)), order: 1)
         }
 
-        // Level 3.
+        // The build changed (S6 resumed check, mixed builds after a retry).
         for (i, o) in c.resumedOverrides.enumerated() {
             let new = { if case .ready(let b) = c.build { return b }; return "" }()
-            add(.buildChanged, warning: true, UIText.overrideResumed(app: app, new: new, device: o.device, old: o.old), order: i)
+            add(.decision, warning: true, UIText.overrideResumed(app: app, new: new, device: o.device, old: o.old), order: 1 + i)
         }
         if let m = c.mixedBuilds, !m.stillOld.isEmpty {
-            add(.buildChanged, warning: false, UIText.mixedBuilds(stillOld: UIText.names(m.stillOld), old: m.old, total: m.total, new: m.new))
+            add(.decision, warning: true, UIText.mixedBuilds(stillOld: UIText.names(m.stillOld), old: m.old, total: m.total, new: m.new),
+                order: 100)
+        }
+        // The chosen group was last used for another app (AF13): asks before anything else.
+        if let g = c.groupOtherApp {
+            add(.decision, warning: false, UIText.groupUsedForOtherApp(otherApp: g.appName, currentApp: app),
+                action: .switchApp(bundleID: g.bundleID), title: UIText.switchToAppAction(g.appName), order: -1)
         }
 
-        // Level 4. "Just built" is already part of the level-3 sentences.
+        // Information. "Just built" is already part of the build-changed sentences.
         if let built = c.justBuilt, c.retryNewBuild == nil, c.resumedOverrides.isEmpty {
             add(.info, warning: false, UIText.justBuilt(built))
         }
         if let newer = c.newerBuildElsewhere {
             add(.info, warning: false, UIText.newerBuildElsewhere(configuration: newer.configuration, build: newer.build),
                 action: .useBuild(path: newer.path), title: UIText.switchAction)
-        }
-        if let g = c.groupOtherApp {
-            add(.info, warning: false, UIText.groupUsedForOtherApp(otherApp: g.appName, currentApp: app),
-                action: .switchApp(bundleID: g.bundleID), title: UIText.switchToAppAction(g.appName))
         }
         if let n = c.importNotice {
             add(.info, warning: false, UIText.imported(groups: n.groups, apps: n.apps))
@@ -177,8 +179,8 @@ nonisolated enum StatusLine {
     static func emptySlotItem(slot: Int, resolution: SlotResolution) -> StatusItem? {
         switch resolution {
         case .app: return nil
-        case .empty(let name): return StatusItem(level: .blocking, isWarning: true, text: UIText.emptySlot(slot, removed: name))
-        case .neverUsed: return StatusItem(level: .blocking, isWarning: true, text: UIText.unusedSlot(slot))
+        case .empty(let name): return StatusItem(level: .decision, isWarning: true, text: UIText.emptySlot(slot, removed: name))
+        case .neverUsed: return StatusItem(level: .decision, isWarning: true, text: UIText.unusedSlot(slot))
         }
     }
 }
