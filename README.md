@@ -31,6 +31,20 @@ Build once in Xcode, check your test devices, and install to all of them with on
 
 The app is a universal build (Apple Silicon and Intel). To build it yourself instead, see **Build from source** below.
 
+### Homebrew and automatic updates (from the next release)
+
+These start with the first release after 1.2.0; until it is out, use the download above.
+
+- **Homebrew:**
+
+  ```bash
+  brew install --cask g761007/tap/appdeployx
+  ```
+
+  Naming the cask in full (`g761007/tap/appdeployx`) tells Homebrew to trust this one cask from the tap. Remove it with `brew uninstall --cask appdeployx` (add `--zap` to also delete its settings).
+- **Updates inside the app:** choose **AppDeployX ▸ Check for Updates…**. On its second launch the app asks whether it may check for updates automatically; it never installs an update without asking. Updates are signed (Sparkle EdDSA) and the app is notarized like the zip.
+- **Coming from 1.2.0 or earlier:** those versions cannot update themselves. Install the new version once by hand (download above, replace the app in Applications) or with Homebrew; your settings are kept. Later versions arrive through **Check for Updates…**.
+
 ---
 
 ## 📦 Requirements
@@ -227,6 +241,8 @@ spctl -a -vv -t exec AppDeployX.app      # expect: source=Notarized Developer ID
 xcrun stapler validate AppDeployX.app
 ```
 
+The app embeds Sparkle, so the script signs Sparkle's nested parts inside-out before the app, and it refuses to run until the Sparkle public key replaces the placeholder in `Config/AppDeployX-Info.plist`. Key setup, the appcast, the Homebrew cask and the full release order are in [docs/releasing.md](docs/releasing.md).
+
 ---
 
 ## 🧩 Project Structure
@@ -243,9 +259,14 @@ AppDeployX/Sources/
  ├─ Builds/                       // BuildScanner (DerivedData), BuildWatcher (FSEvents), NewBuildRule
  ├─ Backend/                      // DeviceBackend, DevicectlBackend, IOSDeployBackend,
  │                                // BackendSelector, ProcessRunner, AsyncLimiter, ProfileReader
- └─ Errors/                       // DeployError, ErrorTranslator
+ ├─ Errors/                       // DeployError, ErrorTranslator
+ └─ Updates/                      // Sparkle updater and the Check for Updates… command
 AppDeployXTests/                  // Unit tests and de-identified fixtures
+Config/AppDeployX-Info.plist      // Sparkle keys merged into the generated Info.plist
 scripts/release.sh                // Signed + notarized release
+scripts/prepare-update.sh         // Appcast item + cask update for a published release
+packaging/homebrew/               // Cask template for the g761007/homebrew-tap repository
+docs/releasing.md                 // Release process, Sparkle keys, appcast, Homebrew
 docs/release-notes/               // Release notes per version
 ```
 
@@ -254,6 +275,7 @@ docs/release-notes/               // Release notes per version
 ## 🧪 Technologies
 
 - SwiftUI, Swift Testing  
+- Sparkle 2 (in-app updates, the only package dependency)  
 - `xcrun devicectl` JSON output, `ios-deploy -j`  
 - Process + Pipe with Task cancellation  
 - Swift concurrency (one Task per device, actor-based limiter)  
@@ -316,6 +338,14 @@ Xcode build 一次、勾好測試機，按一下就全部裝好。它以簡潔�
 4. 直接開啟。App 已用 Developer ID 簽章並經 Apple 公證，開啟方式和一般下載的 App 相同，macOS 只會詢問一次是否要開啟從網路下載的 App。
 
 App 為通用版本（Apple Silicon 與 Intel）。要自行編譯請見下方「從原始碼編譯」。
+
+### Homebrew 與自動更新（下一版起）
+
+以下從 1.2.0 之後的第一個版本開始提供；在那之前請用上面的下載方式。
+
+- **Homebrew：** `brew install --cask g761007/tap/appdeployx`。寫出完整名稱，Homebrew 只會信任這一個 cask。移除用 `brew uninstall --cask appdeployx`（加 `--zap` 會一併刪除設定）。
+- **App 內更新：** 選單 **AppDeployX ▸ Check for Updates…**。第二次啟動時會詢問是否自動檢查更新；不會未經詢問就安裝。更新檔有 Sparkle EdDSA 簽章，App 本身同樣經過公證。
+- **從 1.2.0 或更早版本升級：** 舊版沒有自動更新功能，請手動安裝一次新版（下載後取代「應用程式」裡的 App）或改用 Homebrew，設定會保留。之後的版本就能用 **Check for Updates…** 更新。
 
 ---
 
@@ -398,6 +428,7 @@ brew install ios-deploy
 - 用 Xcode（需 macOS 26 SDK）開啟 `AppDeployX.xcodeproj`，執行 `AppDeployX` scheme。
 - 單元測試：`xcodebuild test -project AppDeployX.xcodeproj -scheme AppDeployX -destination 'platform=macOS'`
 - 簽章＋公證的 release：`DEVELOPER_ID_APPLICATION=... NOTARY_PROFILE=... scripts/release.sh`，產出在 `dist/`（不進 git）。簽章身分與 notary profile 只從環境變數讀取。
+- App 內含 Sparkle：腳本會先由內往外簽 Sparkle 的各個元件再簽 App；`Config/AppDeployX-Info.plist` 的 Sparkle 公鑰還是 placeholder 時，腳本會拒絕執行。金鑰設定、appcast、Homebrew cask 與完整發布順序見 [docs/releasing.md](docs/releasing.md)。
 
 ---
 
