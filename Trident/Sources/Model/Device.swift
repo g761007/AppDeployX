@@ -50,6 +50,8 @@ nonisolated struct Device: Identifiable, Hashable, Sendable {
     var canInstall: Bool = true
     /// nil when unknown (ios-deploy devices, or a type devicectl did not report).
     var kind: DeviceKind? = nil
+    /// Model name from devicectl's `hardware.marketingName` ("iPhone 16 Pro"); nil for ios-deploy.
+    var model: String? = nil
 
     /// Major iOS version, or nil when it can't be parsed.
     var osMajorVersion: Int? {

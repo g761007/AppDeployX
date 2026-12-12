@@ -138,7 +138,7 @@ struct DeviceRowView: View {
     /// "iPhone · iOS 26.2 · USB" or "Not connected".
     private var facts: String {
         guard let d = row.device else { return String(localized: "Not connected") }
-        return [d.kind?.rawValue, "iOS \(d.osVersion)", d.connection.displayName].compactMap { $0 }.joined(separator: " · ")
+        return [d.model ?? d.kind?.rawValue, "iOS \(d.osVersion)", d.connection.displayName].compactMap { $0 }.joined(separator: " · ")
     }
 
     // MARK: Status

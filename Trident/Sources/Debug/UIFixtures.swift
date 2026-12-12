@@ -53,8 +53,10 @@ enum UIFixtures {
     }
 
     private static func device(_ letter: String, os: String, wifi: Bool = false) -> Device {
-        Device(id: "fixture-\(letter)", name: phone(letter), osVersion: os, connection: wifi ? .wifi : .usb,
-               backend: .devicectl, kind: .iPhone)
+        var d = Device(id: "fixture-\(letter)", name: phone(letter), osVersion: os, connection: wifi ? .wifi : .usb,
+                       backend: .devicectl, kind: .iPhone)
+        d.model = ["A": "iPhone 17 Pro", "B": "iPhone 16", "C": "iPhone 15 Pro", "D": "iPhone XS"][letter]
+        return d
     }
 
     private static func result(_ letter: String, _ outcome: DeviceOutcome, build: String, ago: TimeInterval) -> DeviceResult {

@@ -15,6 +15,12 @@ struct DevicectlParserTests {
         #expect(devices.allSatisfy { $0.backend == .devicectl })
     }
 
+    /// The row shows the model ("iPhone 12 mini"), read from the non-deprecated `hardware.marketingName`.
+    @Test func readsTheModelName() throws {
+        let byID = Dictionary(uniqueKeysWithValues: try DevicectlBackend.parseDeviceList(try listFixture()).map { ($0.id, $0) })
+        #expect(byID["00000006-0000000000000006"]?.model == "iPhone 12 mini")
+    }
+
     @Test func mapsTransportToConnectionTypeAndState() throws {
         let byID = Dictionary(uniqueKeysWithValues: try DevicectlBackend.parseDeviceList(try listFixture()).map { ($0.id, $0) })
 

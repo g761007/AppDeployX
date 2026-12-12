@@ -155,6 +155,7 @@ nonisolated struct DevicectlBackend: DeviceBackend {
         // only reports it after connecting, so it is checked again before installing.
         device.canInstall = isConnected ? capabilities.contains(installCapability) : true
         device.kind = (hardware["deviceType"] as? String).flatMap(DeviceKind.init(rawValue:))
+        device.model = (hardware["marketingName"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         return device
     }
 
