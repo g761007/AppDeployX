@@ -163,6 +163,6 @@ extension AppState {
 
     /// "Install to 2 devices".
     var installTitle: String {
-        String(localized: "Install to \(plan.queuedCount) devices")
+        plan.queuedCount == 0 ? String(localized: "Install") : String(localized: "Install to \(plan.queuedCount) devices")
     }
 }

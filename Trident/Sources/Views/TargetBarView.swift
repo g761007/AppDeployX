@@ -72,7 +72,7 @@ struct TargetBarView: View {
                 deviceMenu
             }
         } else {
-            Text("Choose an app → choose devices").fontWeight(.medium).foregroundStyle(.secondary)
+            Text("Choose an app → choose devices").fontWeight(.medium).foregroundStyle(.secondary).lineLimit(1)
         }
     }
 
@@ -111,22 +111,20 @@ struct TargetBarView: View {
                 }
             }
         } label: {
-            ViewThatFits(in: .horizontal) {
-                Text(menuTitle(full: true)).lineLimit(1)
-                Text(menuTitle(full: false)).lineLimit(1)
-                Text(String(localized: "\(checkedNames.count) devices"))
-            }
+            Text(menuTitle).lineLimit(1)
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize()
         .disabled(state.isInstalling)
         .accessibilityLabel(Text("Devices: \(UIText.names(checkedNames)), \(checkedNames.count) in all, click to choose a group"))
     }
 
-    private func menuTitle(full: Bool) -> String {
+    /// Two names in full, more as "Test A, B, D", more than four as "5 devices" (spec §2.2).
+    private var menuTitle: String {
         let names = checkedNames
         guard !names.isEmpty else { return String(localized: "Choose devices") }
-        if full || names.count < 3 { return names.joined(separator: String(localized: ", ")) }
-        return Self.abbreviated(names)
+        if names.count <= 2 { return names.joined(separator: String(localized: ", ")) }
+        if names.count <= 4 { return Self.abbreviated(names) }
+        return String(localized: "\(names.count) devices")
     }
 
     /// "Test A, B, D" when the names share everything up to their last word.
@@ -161,11 +159,13 @@ struct StatusLineView: View {
             line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 3))
             line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 2))
             line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 1))
+            // Last resort: one message, truncated in the middle; the bar never grows.
+            line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 1), fits: false)
         }
         .font(.callout)
     }
 
-    private func line(_ composed: ComposedStatus) -> some View {
+    private func line(_ composed: ComposedStatus, fits: Bool = true) -> some View {
         HStack(spacing: 4) {
             if composed.isWarning { Text("⚠").accessibilityLabel(Text("Warning")) }
             ForEach(Array(composed.visible.enumerated()), id: \.offset) { i, item in
@@ -182,7 +182,8 @@ struct StatusLineView: View {
             }
         }
         .foregroundStyle(composed.isWarning ? Color.orange : Color.secondary)
-        .fixedSize(horizontal: true, vertical: false)
+        .truncationMode(.middle)
+        .fixedSize(horizontal: fits, vertical: false)
     }
 
     private func perform(_ action: StatusItem.Action) {

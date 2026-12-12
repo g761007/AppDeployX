@@ -39,10 +39,8 @@ nonisolated enum UIText {
     // MARK: Level 2: devices that will be skipped or failed
 
     static func someOffline(_ names: String) -> String { String(localized: "\(names) not connected · will be skipped") }
-    static func preflightSkipped(_ names: String) -> String { String(localized: "\(names) did not pass the preflight check · will be skipped") }
-    static func failed(_ names: String) -> String {
-        String(localized: "Failed on \(names). Fix the problem shown in the row, then Retry Failed (⌥⌘R).")
-    }
+    static func preflightSkipped(_ names: String) -> String { String(localized: "\(names) stopped by the preflight check") }
+    static func failed(_ names: String) -> String { String(localized: "\(names) failed: see the row, then Retry") }
 
     // MARK: Level 3: the build changed
 
@@ -90,7 +88,10 @@ nonisolated enum UIText {
     static var revertToGroup: String { String(localized: "Revert to the group") }
 
     static func idleCounts(_ c: TargetCounts.Idle) -> String {
-        String(localized: "\(c.connected) connected · \(c.checked) checked: \(c.willInstall) will install · \(c.skipped) skipped")
+        if c.skipped == 0 {
+            return String(localized: "\(c.connected) connected · \(c.checked) checked: \(c.willInstall) will install")
+        }
+        return String(localized: "\(c.connected) connected · \(c.checked) checked: \(c.willInstall) will install · \(c.skipped) skipped")
     }
     static func batchCounts(_ c: TargetCounts.Batch) -> String {
         var parts = [String(localized: "\(c.installed) installed")]

@@ -17,7 +17,8 @@ struct TridentApp: App {
         Window("Trident", id: "main") {
             ContentView()
                 .environmentObject(appState)
-                .frame(minWidth: 900, minHeight: 600)
+                // The window's minimum is 900×600 including the toolbar (spec §2).
+                .frame(minWidth: 900, minHeight: 548)
         }
         .defaultSize(width: 960, height: 640)
         .windowResizability(.contentMinSize)

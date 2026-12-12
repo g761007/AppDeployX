@@ -49,6 +49,9 @@ struct ContentView: View {
             return true
         }
         .onAppear {
+            if state.isFixture, let window = NSApp.windows.first(where: { $0.isVisible }) ?? NSApp.windows.first {
+                window.setFrame(NSRect(x: 120, y: 120, width: 900, height: 600), display: true)
+            }
             // The unit tests' host and UI fixtures never list devices or scan builds.
             guard !SettingsStore.isTestHost, !state.isFixture else { return }
             state.refreshDevices()
@@ -87,7 +90,7 @@ struct DetailView: View {
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 12)
-        .frame(minWidth: 640)
+        .frame(minWidth: 600)
     }
 
     /// The table grows with its rows until the page is full, then scrolls inside.

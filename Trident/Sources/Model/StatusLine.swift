@@ -13,7 +13,7 @@ nonisolated struct StatusItem: Equatable, Sendable {
         case blocking = 1
         /// Devices that will be skipped, or failed.
         case attention = 2
-        /// The build changed (retry, resumed check, mixed builds).
+        /// The build changed (resumed check, mixed builds). A retry onto a new build is level 2.
         case buildChanged = 3
         /// Basis, just built, imports: grey.
         case info = 4
@@ -133,20 +133,20 @@ nonisolated enum StatusLine {
 
         // Level 2.
         let allOfflineShown = c.willInstall == 0 && c.checkedCount > 0 && c.offlineNames.count == c.checkedCount
+        // Retrying would install a newer build (S5): said first, instead of the plain "failed".
+        if let r = c.retryNewBuild {
+            add(.attention, warning: true, UIText.retryNewBuild(app: app, new: r.new, old: r.old), order: -1)
+        } else if !c.failedNames.isEmpty && !c.isInstalling {
+            add(.attention, warning: true, UIText.failed(UIText.names(c.failedNames)), order: 0)
+        }
         if !c.offlineNames.isEmpty && !allOfflineShown {
-            add(.attention, warning: true, UIText.someOffline(UIText.names(c.offlineNames)), order: 0)
+            add(.attention, warning: true, UIText.someOffline(UIText.names(c.offlineNames)), order: 1)
         }
         if !c.blockedNames.isEmpty {
-            add(.attention, warning: true, UIText.preflightSkipped(UIText.names(c.blockedNames)), order: 1)
-        }
-        if !c.failedNames.isEmpty && !c.isInstalling {
-            add(.attention, warning: true, UIText.failed(UIText.names(c.failedNames)), order: 2)
+            add(.attention, warning: true, UIText.preflightSkipped(UIText.names(c.blockedNames)), order: 2)
         }
 
         // Level 3.
-        if let r = c.retryNewBuild {
-            add(.buildChanged, warning: true, UIText.retryNewBuild(app: app, new: r.new, old: r.old))
-        }
         for (i, o) in c.resumedOverrides.enumerated() {
             let new = { if case .ready(let b) = c.build { return b }; return "" }()
             add(.buildChanged, warning: true, UIText.overrideResumed(app: app, new: new, device: o.device, old: o.old), order: i)

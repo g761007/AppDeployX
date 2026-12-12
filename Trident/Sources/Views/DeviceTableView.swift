@@ -209,6 +209,10 @@ struct DeviceRowView: View {
                 Text(row.isChecked ? "Will be skipped" : "").font(.caption).foregroundStyle(.secondary)
             }
         }
+        .onAppear {
+            guard state.isFixture && state.fixturePreflightDeviceID == row.id else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { showsPreflight = true }
+        }
         .popover(isPresented: $showsPreflight, arrowEdge: .bottom) {
             PreflightPopover(name: row.name, problem: problem, deviceID: row.id)
         }

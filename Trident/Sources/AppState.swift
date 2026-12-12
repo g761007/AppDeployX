@@ -133,6 +133,8 @@ class AppState: ObservableObject {
     }
     /// Debug UI fixture mode: no device listing, no build scan.
     var isFixture = false
+    /// UI fixture: the device whose preflight popover opens by itself.
+    var fixturePreflightDeviceID: String?
 
     // Queue & buffer for handling logs
     private let logQueue = DispatchQueue(label: "Trident.logQueue")
@@ -241,6 +243,8 @@ class AppState: ObservableObject {
     // MARK: - Log
 
     func appendLog(_ text: String, device: Device? = nil) {
+        // UI fixtures show a fixed log (and never local paths).
+        guard !isFixture else { return }
         let lines = LogLine.lines(text, deviceID: device?.id, deviceName: device?.name)
         logQueue.async { [weak self] in
             guard let self = self else { return }

@@ -25,6 +25,7 @@ struct SidebarView: View {
                     Text("No apps yet. Build one in Xcode, or drop an .app here.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .selectionDisabled()
                 }
                 ForEach(state.roster.entries) { entry in
@@ -51,6 +52,7 @@ struct SidebarView: View {
                         Text("Connect an iPhone with a cable, unlock it and tap Trust: it shows up here.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .selectionDisabled()
                 }
