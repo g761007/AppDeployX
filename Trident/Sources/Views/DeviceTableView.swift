@@ -92,10 +92,12 @@ struct DeviceTableView: View {
                 if state.selection.isEdited {
                     Text("Edited ·").foregroundStyle(.secondary)
                 } else if let text = state.basisText {
-                    Text(verbatim: text + " ·").foregroundStyle(.secondary).truncationMode(.tail).help(text)
+                    Text(verbatim: text + " ·").foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail).help(text)
                 }
                 Button(revert) { state.revertChecks() }
                     .buttonStyle(.link)
+                    .lineLimit(1)
+                    .fixedSize()
                     .disabled(state.isInstalling)
             }
         } else if let text = state.basisText {
