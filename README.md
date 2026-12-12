@@ -42,7 +42,7 @@ brew install --cask g761007/tap/trident-ios
 
 Getting a fresh build onto a few test devices usually means switching destinations in Xcode, running again for each device, and then wondering which build each phone actually has.
 
-Trident keeps that loop in one place. Every app you build in Xcode while Trident is open shows up in the sidebar under a fixed shortcut (⌘1–⌘9). Each app remembers the devices you installed it to last time, so the next install is one keystroke (⌘R). The bottom bar always reads like a sentence: this build, to these devices.
+Trident keeps that loop in one place. Every app you build for a device in Xcode while Trident is open shows up in the sidebar under a fixed shortcut (⌘1–⌘9). Each app remembers the devices you installed it to last time, so the next install is one keystroke (⌘R). The bottom bar always reads like a sentence: this build, to these devices.
 
 When something is off, Trident says so before installing, not after a failed run. If you know better, *Install anyway* applies to that one device, app and build only. Nothing installs unless you press Install.
 

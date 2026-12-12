@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>對的 build，裝到對的 iPhone。一個快捷鍵。</b><br>
-  在 Mac 上把 Xcode 建好的 App，透過 USB 或 Wi‑Fi 裝到 iPhone、iPad 實機。
+  一款 Mac App，把 Xcode 建好的 App 透過 USB 或 Wi‑Fi 裝到 iPhone、iPad 實機。
 </p>
 
 <p align="center"><a href="README.md">English</a> · 繁體中文</p>
@@ -44,11 +44,11 @@ brew install --cask g761007/tap/trident-ios
 
 要把剛建好的版本裝到幾支測試機，通常得在 Xcode 裡切換目標裝置、每支手機各跑一次，裝完還不確定每支手機上現在是哪個 build。
 
-Trident 把這件事集中在一個地方。Trident 開著時，你在 Xcode 建置的每個 App 都會出現在側欄，有固定的快捷鍵（⌘1–⌘9）。每個 App 記得上次裝到哪幾支手機，所以下次安裝只要一個快捷鍵（⌘R）。底部那一列永遠像一句話：這個 build，裝到這幾支手機。
+Trident 把這件事集中在一個地方。Trident 開著時，你在 Xcode 建置的每個實機 App 都會出現在側欄，有固定的快捷鍵（⌘1–⌘9）。每個 App 記得上次裝到哪幾支手機，所以下次安裝只要一個快捷鍵（⌘R）。底部那一列永遠像一句話：這個 build，裝到這幾支手機。
 
 有問題時，Trident 會在安裝之前就告訴你，不是等安裝失敗才知道。如果你確定沒問題，「仍要安裝」只對這支手機、這個 App、這個 build 有效。你沒按「安裝」，就什麼都不會裝。
 
-Trident 使用 Xcode 附帶的 Apple `xcrun devicectl`；iOS 16 以前的手機可以選用 `ios-deploy` 作為後備。
+Trident 使用 Apple 的 `xcrun devicectl`（隨 Xcode 安裝）；iOS 16 以前的手機可以選用 `ios-deploy` 作為後備。
 
 ## 使用流程
 
