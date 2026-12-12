@@ -22,6 +22,9 @@ nonisolated struct DeviceJob: Identifiable, Equatable, Sendable {
     var state: JobState
     /// True once the user cancelled this job; its end state is then always `.cancelled`.
     var didCancel = false
+    /// Set when the job is carried over from the batch before a retry onto a new build: the
+    /// build it got then ("Installed (318)"). Its result is already in the app's record.
+    var earlierBuild: String? = nil
 
     var id: String { device.id }
 
@@ -57,6 +60,22 @@ nonisolated struct BatchRun: Equatable, Sendable {
 
     var isBusy: Bool { jobs.contains { $0.isBusy } }
     var summary: BatchSummary { BatchSummary(jobs: jobs) }
+
+    /// The build number shown for one device: its earlier build if carried over, else this batch's.
+    func buildNumber(for job: DeviceJob) -> String? { job.earlierBuild ?? app?.build }
+
+    /// The jobs of a retry onto a new build (S5, spec §3.5): the retried devices are queued, every
+    /// other device of this batch is kept as it ended, with the build it got, so the page and its
+    /// counts still show the whole batch ("3 devices: 2 installed · 1 skipped", mixed builds).
+    func jobsForNewBuildRetry(_ ids: [String]) -> [DeviceJob] {
+        let retried = Set(ids)
+        return jobs.map { job in
+            if retried.contains(job.id) { return DeviceJob(device: job.device, state: .queued) }
+            var kept = job
+            if kept.earlierBuild == nil, case .active = kept.state { kept.earlierBuild = app?.build }
+            return kept
+        }
+    }
 
     subscript(id: String) -> DeviceJob? {
         get { jobs.first { $0.id == id } }

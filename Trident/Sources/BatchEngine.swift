@@ -66,6 +66,7 @@ final class BatchEngine {
         for id in ids {
             current[id]?.state = .queued
             current[id]?.didCancel = false
+            current[id]?.earlierBuild = nil
         }
         batch = current
         run(ids: ids, launchAfterInstall: launchAfterInstall, maxConcurrent: maxConcurrent)

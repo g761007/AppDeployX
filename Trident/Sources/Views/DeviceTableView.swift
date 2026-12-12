@@ -146,7 +146,7 @@ struct DeviceRowView: View {
     @ViewBuilder
     private var status: some View {
         if let job {
-            JobStatusView(job: job, build: state.pageBatch?.app?.build)
+            JobStatusView(job: job, build: state.pageBatch?.buildNumber(for: job))
         } else if state.isInstalling, state.batchBundleID == state.currentBundleID {
             Text(row.device != nil && row.isChecked ? "Joins the next install" : "Not in this batch").foregroundStyle(.secondary)
         } else if let device = row.device {

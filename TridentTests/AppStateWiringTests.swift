@@ -85,3 +85,61 @@ struct AppStateWiringTests {
         #expect(AppBatchRecord.decodeAll(store.defaults.data(forKey: SettingsMigration.recordsKey))["lumen"]?.hasMixedBuilds == true)
     }
 }
+
+/// Fail → rebuild → retry onto the new build, through AppState's own record keeping (S5, spec
+/// §3.5, §3.8). The engine does not run: the retried job's result is set by hand, nothing installs.
+@MainActor @Suite(.serialized)
+struct NewBuildRetryTests {
+    func phone(_ id: String) -> Device {
+        Device(id: id, name: "Test \(id)", osVersion: "18.5", connection: .usb, backend: .devicectl)
+    }
+
+    @Test func afterARetryOntoANewBuildThePageStillShowsTheWholeBatch() throws {
+        let store = SettingsStore.temporary()
+        defer { store.removeAll() }
+        let state = AppState(settings: store, loadSettings: false)
+        let t = Date(timeIntervalSince1970: 1_000)
+        state.roster.add(bundleID: "lumen", displayName: "Lumen", path: nil, now: t)
+        let a = phone("A"), b = phone("B"), d = phone("D")
+        state.devices = [a, b, d]
+        state.switchApp(to: "lumen")
+        state.selection = TargetSelection(checked: [a.id, b.id, d.id], basis: .lastBatch(matchingGroupID: nil), isEdited: true)
+        let url = URL(fileURLWithPath: "/tmp/Lumen.app")
+        var v318 = AppBundleInfo(bundleIdentifier: "lumen", displayName: "Lumen"); v318.build = "318"
+        var v319 = v318; v319.build = "319"
+
+        // First batch on 318: A fails, B installs, D is stopped by the preflight check.
+        let first = BatchRun(appURL: url, app: v318, startedAt: t, jobs: [
+            DeviceJob(device: a, state: .active(.failed(ErrorTranslator.make(.deviceLocked, device: a, raw: ""), at: t))),
+            DeviceJob(device: b, state: .active(.succeeded(device: b.name, at: t, launch: .notRequested))),
+            DeviceJob(device: d, state: .skipped(reason: "Needs iOS 18.0", canOverride: true)),
+        ])
+        state.batchBundleID = "lumen"
+        state.batch = first
+        state.batchMergesIntoRecord = false
+        state.recordResults(of: first, bundleID: "lumen")
+
+        // Rebuilt as 319; Retry A. The new batch keeps B and D as they ended.
+        let t2 = t.addingTimeInterval(600)
+        var retried = BatchRun(appURL: url, app: v319, startedAt: t2, jobs: first.jobsForNewBuildRetry([a.id]))
+        #expect(retried.jobs.map(\.id) == ["A", "B", "D"])
+        #expect(retried[a.id]?.state == .queued)
+        retried[a.id]?.state = .active(.succeeded(device: a.name, at: t2, launch: .notRequested))
+        state.batch = retried
+        state.batchMergesIntoRecord = true
+        state.recordResults(of: retried, bundleID: "lumen")
+
+        // Header counts the whole batch; B is still "Installed (318)"; mixed builds.
+        let counts = try #require(state.batchCounts)
+        #expect(UIText.batchCounts(counts) == "3 devices: 2 installed · 1 skipped")
+        #expect(retried.buildNumber(for: try #require(retried[b.id])) == "318")
+        #expect(retried.buildNumber(for: try #require(retried[a.id])) == "319")
+        let record = try #require(state.records["lumen"])
+        #expect(record.result(for: "A")?.buildNumber == "319")
+        #expect(record.result(for: "B")?.buildNumber == "318")
+        #expect(record.result(for: "B")?.at == t)             // B's result was not rewritten
+        #expect(record.hasMixedBuilds)
+        // D stays checked.
+        #expect(state.checkedDeviceIDs.contains(d.id))
+    }
+}

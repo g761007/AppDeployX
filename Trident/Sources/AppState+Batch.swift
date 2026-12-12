@@ -171,7 +171,7 @@ extension AppState {
         case .newBuild(let build):
             appInfo = try? AppBundleInfo.read(appURL: appURL)
             appendLog("=== Retry with the new build (\(build.buildNumber ?? "?")): \(ids.count) device(s) ===")
-            let jobs = ids.compactMap { batch[$0] }.map { DeviceJob(device: $0.device, state: .queued) }
+            let jobs = batch.jobsForNewBuildRetry(ids)
             batchOfflineIDs = []
             batchMergesIntoRecord = true
             start(bundleID: bundleID, appURL: appURL, jobs: jobs)
@@ -225,6 +225,8 @@ extension AppState {
     /// in); installed devices are written to the "On device" history.
     func recordResults(of batch: BatchRun, bundleID: String) {
         let results: [DeviceResult] = batch.jobs.compactMap { job in
+            // Carried over from before a new-build retry: already in the record.
+            guard job.earlierBuild == nil else { return nil }
             let outcome: DeviceOutcome
             switch job.phase {
             case .succeeded: outcome = .installed

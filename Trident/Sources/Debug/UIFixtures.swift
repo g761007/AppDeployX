@@ -142,13 +142,20 @@ enum UIFixtures {
                     DeviceJob(device: d, state: .skipped(reason: Preflight.problem(device: d, app: lumen.1) ?? "", canOverride: true)),
                 ])
             } else {
+                // Built the same way the app does it: AF06's batch, retry of A onto 319 (S5).
                 state.isLogShown = true
                 state.records[lumenID] = AppBatchRecord(bundleID: lumenID, startedAt: Date().addingTimeInterval(-600), results: [
                     result("A", .installed, build: "319", ago: 20), result("B", .installed, build: "318", ago: 581)])
-                state.batch = BatchRun(appURL: lumen.0, app: lumen.1, startedAt: Date().addingTimeInterval(-40), jobs: [
-                    DeviceJob(device: a, state: .active(.succeeded(device: a.name, at: Date().addingTimeInterval(-20), launch: .notRequested))),
+                let before = BatchRun(appURL: lumen.0, app: old, startedAt: Date().addingTimeInterval(-600), jobs: [
+                    DeviceJob(device: a, state: .active(.failed(ErrorTranslator.make(.deviceLocked, device: a, raw: ""),
+                                                               at: Date().addingTimeInterval(-590)))),
+                    DeviceJob(device: b, state: .active(.succeeded(device: b.name, at: Date().addingTimeInterval(-581), launch: .notRequested))),
+                    DeviceJob(device: d, state: .skipped(reason: Preflight.problem(device: d, app: lumen.1) ?? "", canOverride: true)),
                 ])
-                state.selection = TargetSelection(checked: [a.id, b.id], basis: .lastBatch(matchingGroupID: nil))
+                var retried = BatchRun(appURL: lumen.0, app: lumen.1, startedAt: Date().addingTimeInterval(-40),
+                                       jobs: before.jobsForNewBuildRetry([a.id]))
+                retried[a.id]?.state = .active(.succeeded(device: a.name, at: Date().addingTimeInterval(-20), launch: .notRequested))
+                state.batch = retried
             }
         case "AF08":
             state.devices = [a, b, d]
