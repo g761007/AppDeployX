@@ -23,11 +23,4 @@ nonisolated enum InstallGate {
         }
         return nil
     }
-
-    /// Checked devices after a refresh: kept as they are (an unplugged device stays checked for
-    /// when it comes back); when nothing is checked yet, the first listed device is checked.
-    static func nextChecked(_ checked: Set<String>, devices: [Device]) -> Set<String> {
-        if checked.isEmpty, let first = devices.first { return [first.id] }
-        return checked
-    }
 }

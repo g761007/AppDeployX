@@ -317,7 +317,7 @@ class AppState: ObservableObject {
                 appendLog("ERROR: No usable install tool. Install Xcode (recommended, provides devicectl) or run: brew install ios-deploy")
             }
             let merged = BackendSelector.merge(devicectl: fromDevicectl, iosDeploy: fromIOSDeploy, force: force)
-            checkedDeviceIDs = InstallGate.nextChecked(checkedDeviceIDs, devices: merged)
+            // Checks are never changed by a refresh (1.3: nothing is checked automatically).
             devices = merged
 
             if merged.isEmpty {

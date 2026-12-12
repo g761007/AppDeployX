@@ -68,12 +68,6 @@ struct BatchPlannerTests {
         #expect(plan.jobs[0].state == .queued)
     }
 
-    @Test func refreshKeepsCheckedDevicesAndChecksTheFirstWhenNoneAre() {
-        let devices = [device("A"), device("B")]
-        #expect(InstallGate.nextChecked(["B", "offline"], devices: devices) == ["B", "offline"])
-        #expect(InstallGate.nextChecked([], devices: devices) == ["A"])
-        #expect(InstallGate.nextChecked([], devices: []) == [])
-    }
 }
 
 struct BatchSummaryTests {
