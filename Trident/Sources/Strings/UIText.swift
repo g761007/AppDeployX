@@ -60,7 +60,7 @@ nonisolated enum UIText {
         String(localized: "A newer \(configuration) build (\(build)) is available")
     }
     static var switchAction: String { String(localized: "Switch") }
-    static func groupUsedForOtherApp(_ otherApp: String) -> String { String(localized: "Group last used for \(otherApp)") }
+    static func groupUsedForOtherApp(_ otherApp: String) -> String { String(localized: "Last used for \(otherApp)") }
     static func switchToAppAction(_ app: String) -> String { String(localized: "Switch to \(app)") }
     static func imported(groups: Int, apps: Int) -> String {
         let g = String(localized: "\(groups) groups"), a = String(localized: "\(apps) apps")

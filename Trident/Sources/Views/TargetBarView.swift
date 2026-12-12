@@ -18,6 +18,9 @@ struct TargetBarView: View {
                 targetLine
                 StatusLineView()
             }
+            // Line 2 takes the free width before the spacer does; otherwise it is only as
+            // wide as line 1 and cut early.
+            .layoutPriority(1)
             Spacer(minLength: 8)
             Toggle("Launch after install", isOn: $state.launchAfterInstall)
                 .toggleStyle(.checkbox)

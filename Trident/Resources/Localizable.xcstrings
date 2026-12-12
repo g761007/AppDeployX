@@ -1064,16 +1064,6 @@
         }
       }
     },
-    "Group last used for %@" : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這組上次裝的是 %@"
-          }
-        }
-      }
-    },
     "Groups (change the checks, not the app)" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1316,6 +1306,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一批：%1$@ · %2$@（來自 AppDeployX 1.2，沒有結果）"
+          }
+        }
+      }
+    },
+    "Last used for %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這組上次裝的是 %@"
           }
         }
       }

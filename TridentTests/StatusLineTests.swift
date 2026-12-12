@@ -94,7 +94,7 @@ struct StatusLineTests {
             $0.groupOtherApp = ("Tidepool", "com.example.tidepool") }))
         #expect(composed.items.map(\.level) == [.decision, .skipped, .info])
         #expect(composed.items.first?.action == .switchApp(bundleID: "com.example.tidepool"))
-        #expect(composed.items.first?.text == "Group last used for Tidepool")
+        #expect(composed.items.first?.text == "Last used for Tidepool")
         #expect(composed.items.first?.actionTitle == "Switch to Tidepool")
     }
 
