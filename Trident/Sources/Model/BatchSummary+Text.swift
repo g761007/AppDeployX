@@ -58,20 +58,15 @@ extension BatchRun {
 }
 
 extension BatchRun {
-    /// Title and body for the "batch finished" notification.
-    var notificationText: (title: String, body: String) {
+    /// Title and body for the "batch finished" notification. The title uses the same counting
+    /// formula as the device table header: "Lumen 4.2.0 (318): 2/3 installed · 1 skipped".
+    /// - Parameter offline: checked devices that were not connected (counted as skipped).
+    func notificationText(offline: Int = 0) -> (title: String, body: String) {
         let s = summary
-        let attempted = s.total - s.skipped
         let appName = app?.displayName ?? appURL.deletingPathExtension().lastPathComponent
-        let title: String
-        if s.failed > 0 {
-            title = "\(appName): failed on \(s.failed) of \(attempted) device(s)"
-        } else {
-            title = "\(appName): installed on \(s.succeeded) of \(attempted) device(s)"
-        }
-        let body = s.mergedErrors.isEmpty
-            ? headline(now: finishedAt ?? startedAt)
-            : s.mergedErrors.map { "\($0.error.title): \($0.deviceNames.joined(separator: ", "))" }.joined(separator: "\n")
+        let version = app?.versionText.map { " \($0)" } ?? ""
+        let title = UIText.notification(app: appName + version, TargetCounts.batch(self, offline: offline))
+        let body = s.mergedErrors.map { "\($0.error.title): \($0.deviceNames.joined(separator: ", "))" }.joined(separator: "\n")
         return (title, body)
     }
 

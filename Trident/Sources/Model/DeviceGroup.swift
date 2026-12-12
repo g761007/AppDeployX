@@ -45,29 +45,6 @@ nonisolated enum GroupRules {
         return group.id
     }
 
-    /// Devices to check when an app is chosen: the online members of the group remembered for
-    /// it, else the devices it was last installed to. nil when there is nothing to apply.
-    static func autoCheck(bundleID: String, groups: [DeviceGroup], lastTargets: [String: [String]],
-                          listed: [Device]) -> (ids: Set<String>, groupID: UUID?)? {
-        let listedIDs = Set(listed.map(\.id))
-        if let group = groups.first(where: { $0.bundleIDs.contains(bundleID) }) {
-            let online = group.memberIDs.intersection(listedIDs)
-            return online.isEmpty ? nil : (online, group.id)
-        }
-        if let last = lastTargets[bundleID] {
-            let online = Set(last).intersection(listedIDs)
-            return online.isEmpty ? nil : (online, nil)
-        }
-        return nil
-    }
-
-    /// The applied group stays active while only its members are checked.
-    static func stillActive(groupID: UUID?, groups: [DeviceGroup], checked: Set<String>) -> UUID? {
-        guard let groupID, let group = groups.first(where: { $0.id == groupID }),
-              checked.isSubset(of: group.memberIDs) else { return nil }
-        return groupID
-    }
-
     /// Members that are not connected now, for the "offline" note.
     static func offlineMembers(of group: DeviceGroup, listed: [Device]) -> [DeviceGroup.Member] {
         let listedIDs = Set(listed.map(\.id))

@@ -61,14 +61,16 @@ struct BatchSummaryTextTests {
     }
 
     @Test func notificationNamesFailuresOnceAndBadgeCountsThem() {
-        let text = finished.notificationText
-        #expect(text.title == "Demo: failed on 1 of 4 device(s)")
+        let text = finished.notificationText()
+        #expect(text.title == "Demo 1.2 (34): 2/5 installed · 1 failed · 1 skipped · 1 cancelled")
         #expect(text.body == "Device is locked: Phone B")
         #expect(finished.dockBadge == "1")
+        // A checked device that was not connected counts as skipped, like the table header.
+        #expect(finished.notificationText(offline: 1).title == "Demo 1.2 (34): 2/6 installed · 1 failed · 2 skipped · 1 cancelled")
 
         let ok = batch([job("A", .active(.succeeded(device: "Phone A", at: t0.addingTimeInterval(3), launch: .notRequested)))])
-        #expect(ok.notificationText.title == "Demo: installed on 1 of 1 device(s)")
-        #expect(ok.notificationText.body == "1/1 installed · 0:03")
+        #expect(ok.notificationText().title == "Demo 1.2 (34): 1/1 installed")
+        #expect(ok.notificationText().body == "")
         #expect(ok.dockBadge == nil)
     }
 }

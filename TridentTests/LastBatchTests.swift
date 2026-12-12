@@ -10,11 +10,4 @@ struct LastBatchTests {
         #expect(LastBatch.decode(nil) == nil)
         #expect(LastBatch.decode(Data("garbage".utf8)) == nil)
     }
-
-    @Test func installAgainNeedsTheAppAndAtLeastOneConnectedDevice() {
-        #expect(last.unavailableReason(appExists: true, listedDeviceIDs: ["B", "C"], isBusy: false) == nil)
-        #expect(last.unavailableReason(appExists: false, listedDeviceIDs: ["A"], isBusy: false)?.contains("no longer at") == true)
-        #expect(last.unavailableReason(appExists: true, listedDeviceIDs: ["C"], isBusy: false) == "None of the last batch's devices is connected.")
-        #expect(last.unavailableReason(appExists: false, listedDeviceIDs: [], isBusy: true) == "An install is in progress.")
-    }
 }

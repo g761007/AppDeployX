@@ -100,7 +100,9 @@ struct LegacyImportTests {
         defer { legacy.removeAll(); new.removeAll() }
         _ = LegacyImport.run(legacy: domain(legacy), into: new.defaults)
         let state = AppState(settings: new)
-        #expect(state.checkedDeviceIDs == ["D1"])
+        // The 1.2 targets became Lumen's last batch (migration ran on the injected store).
+        #expect(state.records["com.example.lumen"]?.deviceIDs == ["D1", "D2"])
+        #expect(new.defaults.integer(forKey: SettingsMigration.schemaKey) == SettingsMigration.currentVersion)
         #expect(state.launchAfterInstall)
         #expect(state.groups.map(\.name) == ["QA"])
         state.launchAfterInstall = false

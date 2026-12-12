@@ -7,116 +7,112 @@
 
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 
+/// Direction A: the app sidebar, and the app's page with the device table, the log drawer
+/// and the fixed target bar at the bottom.
 struct ContentView: View {
     @EnvironmentObject var state: AppState
+    @State private var isChoosingApp = false
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $state.sidebarVisibility) {
             SidebarView()
-                .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 400)
+                .navigationSplitViewColumnWidth(min: 180, ideal: 196, max: 260)
         } detail: {
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        if let build = state.newBuildBanner {
-                            NewBuildBanner(build: build)
+            DetailView()
+                .navigationTitle(state.currentAppName ?? "Trident")
+                .navigationSubtitle(state.versionText)
+                .toolbar {
+                    ToolbarItemGroup(placement: .primaryAction) {
+                        Button {
+                            state.refreshDevices()
+                        } label: {
+                            Label("Refresh Devices", systemImage: "arrow.clockwise")
                         }
-                        AppCardView()
-                        if let batch = state.batch {
-                            Divider()
-                            BatchResultView(batch: batch)
+                        .disabled(state.isRefreshing || state.isInstalling)
+                        .help(Text(state.isInstalling ? "Refresh is available when the install finishes." : "Refresh devices (⇧⌘R)"))
+                        Toggle(isOn: $state.isLogShown) {
+                            Text("Log")
                         }
+                        .help(Text("Show or hide the log (⌥⌘L)"))
                     }
-                    .padding()
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Divider()
-                LogDrawer()
-            }
+        }
+        .fileImporter(isPresented: $isChoosingApp, allowedContentTypes: [.applicationBundle]) { result in
+            if case .success(let url) = result { state.selectApp(url, source: "chooser") }
+        }
+        .onChange(of: state.chooseAppRequest) { isChoosingApp = true }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first(where: { $0.pathExtension == "app" }) else { return false }
+            state.selectApp(url, source: "drop")
+            return true
         }
         .onAppear {
-            // The unit tests' host never lists devices.
-            guard !SettingsStore.isTestHost else { return }
-            // Auto-refresh devices on appear
+            // The unit tests' host and UI fixtures never list devices or scan builds.
+            guard !SettingsStore.isTestHost, !state.isFixture else { return }
             state.refreshDevices()
             state.rescanBuilds()
             state.watchBuildFolders()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             NSApp.dockTile.badgeLabel = nil
+            guard !state.isFixture else { return }
             state.rescanBuilds()
         }
     }
 }
 
-/// One device's install state.
-struct InstallStatusView: View {
-    let phase: InstallPhase
-    var isWiFi = false
-    /// After this many seconds on Wi-Fi, suggest USB.
-    private let slowWiFiSeconds: TimeInterval = 30
+struct DetailView: View {
+    @EnvironmentObject var state: AppState
 
     var body: some View {
-        switch phase {
-        case .idle:
-            EmptyView()
-        case .installing(let device, let startedAt):
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text("Installing to \(device)\(isWiFi ? " over Wi-Fi" : "")…")
-                }
-                if isWiFi {
-                    TimelineView(.periodic(from: startedAt, by: 5)) { context in
-                        if context.date.timeIntervalSince(startedAt) >= slowWiFiSeconds {
-                            Text("Wi-Fi installs can take several minutes. For a faster install, cancel and connect a USB cable.")
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            if state.toolsMissing { ToolsMissingBanner() }
+            OtherBatchStrip()
+            if let entry = state.currentEntry {
+                AppHeaderView(entry: entry)
+                DeviceTableView()
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .fixedSize(horizontal: false, vertical: !needsScroll)
+                lastBatchLine
+                Spacer(minLength: 0)
+            } else {
+                FirstRunView()
+                Spacer(minLength: 0)
             }
-        case .cancelling:
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                Text("Cancelling…")
+            if state.isLogShown { LogDrawer() }
+            TargetBarView()
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .frame(minWidth: 640)
+    }
+
+    /// The table grows with its rows until the page is full, then scrolls inside.
+    private var needsScroll: Bool { state.tableRows.count > (state.isLogShown ? 5 : 8) }
+
+    /// "Last batch: Lumen (317) · 2 devices: 2 installed · yesterday 18:20" — only when the
+    /// table shows no result of this session (spec N-8).
+    @ViewBuilder
+    private var lastBatchLine: some View {
+        if state.pageBatch == nil, let record = state.currentRecord, let app = state.currentAppName {
+            let installed = record.results.filter { $0.outcome == .installed }.count
+            let builds = record.installedBuilds.map(\.build).joined(separator: ", ")
+            let when = record.results.compactMap(\.at).max().map { $0.formatted(.relative(presentation: .named)) }
+            if record.results.allSatisfy({ $0.outcome == .imported }) {
+                Text("Last batch: \(app) · \(record.results.count) devices (from AppDeployX 1.2, no results)")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                Text("Last batch: \(app) (\(builds)) · \(record.results.count) devices: \(installed) installed · \(when ?? "")")
+                    .font(.callout).foregroundStyle(.secondary)
             }
-        case .launching(let device):
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                Text("Installed. Launching on \(device)…")
-            }
-        case .succeeded(let device, let date, let launch):
-            VStack(alignment: .leading, spacing: 2) {
-                Label("\(launch == .launched ? "Installed and launched" : "Installed") on \(device) · \(date.formatted(date: .omitted, time: .shortened))",
-                      systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                if case .failed(let error) = launch {
-                    Label("Launch failed: \(error.title)", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                    Text(error.recovery)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        case .failed(let error, _):
-            VStack(alignment: .leading, spacing: 2) {
-                Label(error.title, systemImage: "xmark.octagon.fill")
-                    .foregroundStyle(.red)
-                Text(error.recovery)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-            }
-        case .cancelled:
-            Label("Install cancelled", systemImage: "stop.circle")
-                .foregroundStyle(.secondary)
         }
     }
 }
 
-/// Small capsule label used in device rows.
+/// Small capsule label.
 struct Tag: View {
     let text: String
     let systemImage: String?

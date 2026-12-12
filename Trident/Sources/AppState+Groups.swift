@@ -6,30 +6,46 @@
 import Foundation
 
 extension AppState {
+    /// The group whose members are checked now, while the checks were not edited.
+    var activeGroupID: UUID? {
+        guard !selection.isEdited else { return nil }
+        switch selection.basis {
+        case .group(let id): return id
+        case .lastBatch(let id): return id
+        case .none: return nil
+        }
+    }
+
     var activeGroup: DeviceGroup? { groups.first { $0.id == activeGroupID } }
 
-    /// Checks the group's connected members.
+    /// Chosen in the target bar's device menu: only the current app's checks change, never
+    /// the app. A group last used for another app only offers that app (spec §3.10).
     func applyGroup(_ group: DeviceGroup) {
-        checkedDeviceIDs = group.memberIDs.intersection(devices.map(\.id))
-        activeGroupID = group.id
+        guard !isInstalling, let bundleID = currentBundleID else { return }
+        selection = TargetRules.apply(group)
+        groupOtherApp = TargetRules.otherAppOfGroup(group, currentBundleID: bundleID)
+            .flatMap { roster.entry($0) != nil ? $0 : nil }
     }
 
-    /// New group from the checked, connected devices.
+    /// New group from the checked devices (connected or not).
     func createGroup(named name: String) {
-        let members = devices.filter { checkedDeviceIDs.contains($0.id) }
-        guard !members.isEmpty else { return }
-        let group = DeviceGroup(name: name, members: GroupRules.members(of: members))
+        let ids = checkedDeviceIDs.sorted()
+        guard !ids.isEmpty else { return }
+        let group = DeviceGroup(name: name, members: ids.map { DeviceGroup.Member(id: $0, name: deviceName($0)) })
         groups.append(group)
-        activeGroupID = group.id
-        appendLog("Created group \"\(name)\" with \(members.count) device(s).")
+        if !selection.isEdited, case .lastBatch = selection.basis {
+            selection.basis = .lastBatch(matchingGroupID: TargetRules.matchingGroup(selection.checked, groups))
+        } else {
+            selection = TargetSelection(checked: selection.checked, basis: .group(group.id))
+        }
+        appendLog("Created group \"\(name)\" with \(ids.count) device(s).")
     }
 
-    /// Replaces the group's members with the checked, connected devices.
+    /// Replaces the group's members with the checked devices.
     func updateGroupMembers(_ id: UUID) {
-        let members = devices.filter { checkedDeviceIDs.contains($0.id) }
-        guard !members.isEmpty, let i = groups.firstIndex(where: { $0.id == id }) else { return }
-        groups[i].members = GroupRules.members(of: members)
-        activeGroupID = id
+        let ids = checkedDeviceIDs.sorted()
+        guard !ids.isEmpty, let i = groups.firstIndex(where: { $0.id == id }) else { return }
+        groups[i].members = ids.map { DeviceGroup.Member(id: $0, name: deviceName($0)) }
     }
 
     func renameGroup(_ id: UUID, to name: String) {
@@ -39,26 +55,11 @@ extension AppState {
 
     func deleteGroup(_ id: UUID) {
         groups.removeAll { $0.id == id }
-        if activeGroupID == id { activeGroupID = nil }
     }
 
-    /// When an app is chosen, checks the devices remembered for it (its group, or its last targets).
-    func applyRememberedDevices() {
-        guard !isInstalling, let bundleID = appInfo?.bundleIdentifier,
-              let result = GroupRules.autoCheck(bundleID: bundleID, groups: groups,
-                                                lastTargets: lastTargetsByBundleID, listed: devices) else { return }
-        checkedDeviceIDs = result.ids
-        activeGroupID = result.groupID
-        if let group = activeGroup {
-            appendLog("Applied group \"\(group.name)\" for \(bundleID).")
-        }
-    }
-
-    /// Called when a batch starts: remembers its devices for the app, and the app for the applied group.
-    func rememberTargets(_ ids: [String]) {
-        guard let bundleID = appInfo?.bundleIdentifier, !ids.isEmpty else { return }
-        lastTargetsByBundleID[bundleID] = ids
-        if let groupID = GroupRules.groupToRemember(activeGroupID: activeGroupID, groups: groups, installedIDs: Set(ids)) {
+    /// When a batch starts with a group's devices only, the group remembers the app.
+    func rememberGroup(for bundleID: String, installedIDs: Set<String>) {
+        if let groupID = GroupRules.groupToRemember(activeGroupID: activeGroupID, groups: groups, installedIDs: installedIDs) {
             groups = GroupRules.remember(bundleID: bundleID, groupID: groupID, in: groups)
         }
     }

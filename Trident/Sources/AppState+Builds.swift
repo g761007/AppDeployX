@@ -11,7 +11,7 @@ extension AppState {
     }
 
     /// Scans for recent device builds off the main thread. When a build is still being
-    /// written, scans again once it has settled.
+    /// written, scans again once it has settled. Never installs anything.
     func rescanBuilds() {
         let roots = buildSearchRoots
         Task {
@@ -21,6 +21,7 @@ extension AppState {
             if recentBuilds != result.builds {
                 recentBuilds = result.builds
             }
+            buildsChanged()
             if result.hasUnsettled && !isBuildRescanScheduled {
                 isBuildRescanScheduled = true
                 try? await Task.sleep(for: .seconds(BuildScanner.settleTime + 0.5))
@@ -30,26 +31,37 @@ extension AppState {
         }
     }
 
+    /// The chosen build was rebuilt in place: its header and target bar update where they are
+    /// (spec §3.7). A missing build comes back once a build of the app appears.
+    func buildsChanged() {
+        addNewlyBuiltApps()
+        if let appURL {
+            if case .ready(let build) = RetryRules.read(appURL: appURL), build != currentBuild {
+                let wasActive = activeOverrideIDs
+                appInfo = try? AppBundleInfo.read(appURL: appURL)
+                appendLog("New build of \(currentAppName ?? "the app"): (\(build.buildNumber ?? "?")).")
+                for id in wasActive.subtracting(activeOverrideIDs).sorted() {
+                    appendLog("Install Anyway for \(deviceName(id)) was for an older build; the check is back on.")
+                }
+            }
+        } else if let entry = currentEntry, let url = bestURL(for: entry) {
+            appURL = url
+            appendLog("Found a build of \(entry.displayName): \(url.path)")
+        }
+    }
+
+    /// A newer build of the current app at another path (e.g. Release), offered with "Switch".
+    var newerBuildElsewhere: BuildCandidate? {
+        guard let bundleID = currentBundleID, let appURL else { return nil }
+        let currentDate = appInfo?.buildDate ?? .distantPast
+        return builds(of: bundleID).first {
+            $0.appURL.standardizedFileURL != appURL.standardizedFileURL && $0.buildDate > currentDate
+        }
+    }
+
     /// Watches the search folders so a finished Xcode build shows up without a manual rescan.
     func watchBuildFolders() {
         buildWatcher.start(paths: buildSearchRoots.map(\.path))
-    }
-
-    func ignoreNewBuild(_ build: BuildCandidate) {
-        ignoredBuildKeys.insert(NewBuildRule.key(build))
-    }
-
-    /// From the banner, after the user clicks: chooses the new build and installs it to the
-    /// last batch's devices.
-    func installNewBuildToLastBatch(_ build: BuildCandidate) {
-        guard let lastBatch, !isInstalling else { return }
-        selectBuild(build)
-        checkedDeviceIDs = Set(lastBatch.deviceIDs)
-        installBatch()
-    }
-
-    func selectBuild(_ build: BuildCandidate) {
-        selectApp(build.appURL, source: "recent build")
     }
 
     func addBuildFolder(_ url: URL) {

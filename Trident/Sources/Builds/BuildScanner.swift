@@ -25,7 +25,8 @@ nonisolated enum BuildScanner {
     /// A build touched more recently than this is probably still being written; it is listed
     /// on a later scan.
     static let settleTime: TimeInterval = 3
-    static let defaultLimit = 10
+    /// Newest builds kept per bundle id, so an app built often never pushes the others out.
+    static let defaultLimit = 3
 
     struct Result: Equatable, Sendable {
         var builds: [BuildCandidate]
@@ -46,6 +47,7 @@ nonisolated enum BuildScanner {
 
     /// Scans DerivedData-style roots (folders of `<project>-<hash>`). A root that has its own
     /// `Build/Products` (e.g. `xcodebuild -derivedDataPath`) is scanned as one project.
+    /// - Parameter limit: builds kept per bundle id.
     static func scan(roots: [URL], now: Date, limit: Int = defaultLimit) -> Result {
         let fm = FileManager.default
         var result = Result(builds: [])
@@ -71,7 +73,11 @@ nonisolated enum BuildScanner {
             }
         }
         result.builds.sort { $0.buildDate > $1.buildDate }
-        result.builds = Array(result.builds.prefix(limit))
+        var kept: [String: Int] = [:]
+        result.builds = result.builds.filter { build in
+            kept[build.info.bundleIdentifier, default: 0] += 1
+            return kept[build.info.bundleIdentifier]! <= limit
+        }
         return result
     }
 

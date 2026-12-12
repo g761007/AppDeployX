@@ -10,22 +10,43 @@ import SwiftUI
 @main
 struct TridentApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var appState = AppState()
+    @StateObject private var appState = AppState.forLaunch()
     private let appUpdater = AppUpdater()
-    
+
     var body: some Scene {
         Window("Trident", id: "main") {
             ContentView()
                 .environmentObject(appState)
                 .frame(minWidth: 900, minHeight: 600)
         }
+        .defaultSize(width: 960, height: 640)
+        .windowResizability(.contentMinSize)
         .commands {
             // Single-window app: no File > New Window
-            CommandGroup(replacing: .newItem) {}
+            CommandGroup(replacing: .newItem) {
+                Button("Choose .app…") { appState.chooseAppRequest += 1 }
+                    .keyboardShortcut("o", modifiers: .command)
+            }
             CommandGroup(after: .appInfo) {
                 CheckForUpdatesView(updater: appUpdater.updater)
             }
+            SidebarCommands()
+            DeployCommands(state: appState)
+            CommandGroup(after: .sidebar) {
+                Button(appState.isLogShown ? "Hide Log" : "Show Log") { appState.isLogShown.toggle() }
+                    .keyboardShortcut("l", modifiers: [.command, .option])
+            }
         }
+    }
+}
+
+extension AppState {
+    /// The app's state at launch: real settings, or a Debug-only UI fixture (`-UIFixture AF01`).
+    static func forLaunch() -> AppState {
+        #if DEBUG
+        if let fixture = UIFixtures.requested() { return fixture }
+        #endif
+        return AppState()
     }
 }
 

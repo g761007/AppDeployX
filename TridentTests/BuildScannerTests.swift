@@ -49,14 +49,16 @@ struct BuildScannerTests {
         #expect(!result.hasUnsettled)
     }
 
-    @Test func keepsOnlyTheTenNewest() throws {
+    @Test func keepsTheNewestFewPerAppSoAnAppBuiltOftenDoesNotHideTheOthers() throws {
         let dd = FakeDerivedData()
         for i in 0..<12 {
-            try dd.app("App\(i)", folder: "P\(i)-abcdefghijklmnopqrstuvwxyzab", age: TimeInterval(100 + i * 10))
+            try dd.app("Lumen", folder: "P\(i)-abcdefghijklmnopqrstuvwxyzab", bundleID: "com.example.lumen", age: TimeInterval(100 + i * 10))
         }
+        try dd.app("Tidepool", folder: "T-abcdefghijklmnopqrstuvwxyzab", age: 5000)
         let builds = BuildScanner.scan(roots: [dd.root], now: dd.now).builds
-        #expect(builds.count == 10)
-        #expect(builds.first?.name == "App0" && builds.last?.name == "App9")
+        #expect(builds.filter { $0.info.bundleIdentifier == "com.example.lumen" }.count == BuildScanner.defaultLimit)
+        #expect(builds.last?.name == "Tidepool")
+        #expect(builds.first?.appURL.path.contains("/P0-") == true)   // the newest Lumen is kept
     }
 
     @Test func skipsSimulatorAndMacBuildsAndNonApps() throws {
