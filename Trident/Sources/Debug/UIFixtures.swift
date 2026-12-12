@@ -201,17 +201,36 @@ enum UIFixtures {
         default:
             state.switchApp(to: lumenID)
         }
-        // Set last, so the log shows no local paths from setting up the fixture.
-        state.setLogLines(LogLine.lines("""
-            11:59:02 === Batch install: 2 of 2 device(s), up to 3 at once ===
-            11:59:02 App: Lumen.app (4.2.0 (318))
-            """, deviceID: nil, deviceName: nil)
-            + LogLine.lines("11:59:02 === Install via devicectl, USB ===", deviceID: a.id, deviceName: a.name)
-            + LogLine.lines("11:59:21 === Install succeeded, app launched ===", deviceID: b.id, deviceName: b.name))
-
-        if name == "AF08" {
-            state.setLogLines(state.logLines + LogLine.lines("14:02:10 Install Anyway for \(d.name) was for an older build; the check is back on.",
-                                                             deviceID: nil, deviceName: nil))
+        // Set last, so the log shows no local paths from setting up the fixture. AF07, AF08 and
+        // AF15 get a log that matches what their page shows; the others keep the 318 batch.
+        func t(_ ago: TimeInterval) -> String {
+            Date().addingTimeInterval(-ago).formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits))
+        }
+        func line(_ text: String, _ device: Device? = nil) -> [LogLine] {
+            LogLine.lines(text, deviceID: device?.id, deviceName: device?.name)
+        }
+        switch name {
+        case "AF07":
+            state.setLogLines(line("\(t(600)) === Batch install: 2 of 3 device(s), up to 3 at once ===")
+                + line("\(t(600)) App: Lumen.app (4.2.0 (318))")
+                + line("\(t(600)) Skipped: Needs iOS 18.0; Test D has iOS 17.5.", d)
+                + line("\(t(590)) === Install failed ===", a)
+                + line("\(t(581)) === Install succeeded ===", b)
+                + line("\(t(40)) === Retry with the new build (319): 1 device(s) ===")
+                + line("\(t(20)) === Install succeeded ===", a))
+        case "AF08":
+            state.setLogLines(line("\(t(130)) The build on disk changed: now (319).")
+                + line("\(t(130)) Install Anyway for \(d.name) was for an older build; the check is back on."))
+        case "AF15":
+            state.setLogLines(line("\(t(300)) === Refresh devices ===") + line("\(t(299)) Found 4 device(s).")
+                + line("\(t(120)) Switched to Lumen: Lumen.app (4.2.0 (318))"))
+        default:
+            state.setLogLines(LogLine.lines("""
+                11:59:02 === Batch install: 2 of 2 device(s), up to 3 at once ===
+                11:59:02 App: Lumen.app (4.2.0 (318))
+                """, deviceID: nil, deviceName: nil)
+                + LogLine.lines("11:59:02 === Install via devicectl, USB ===", deviceID: a.id, deviceName: a.name)
+                + LogLine.lines("11:59:21 === Install succeeded, app launched ===", deviceID: b.id, deviceName: b.name))
         }
         return state
     }
