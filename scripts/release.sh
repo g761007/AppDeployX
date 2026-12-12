@@ -43,7 +43,7 @@ fail() { print -u2 "ERROR: $1"; exit 1; }
 # a build without the real key could never install an update.
 SOURCE_KEY=$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$INFO_PLIST_SOURCE" 2>/dev/null || true)
 if [[ -z "$SOURCE_KEY" || "$SOURCE_KEY" == "$KEY_PLACEHOLDER" ]]; then
-  fail "SUPublicEDKey in Config/Trident-Info.plist is not set (still \"$KEY_PLACEHOLDER\"). Put the Sparkle public key there first (see README, Releasing)."
+  fail "SUPublicEDKey in Config/Trident-Info.plist is not set (still \"$KEY_PLACEHOLDER\"). Put the Sparkle public key there first (see docs/releasing.md)."
 fi
 
 rm -rf "$WORK"
@@ -140,4 +140,4 @@ ditto -c -k --keepParent "$APP" "$ZIP"
 print
 print "Release zip: $ZIP"
 cat "$ZIP.sha256"
-print "Next: publish the GitHub release, then run scripts/prepare-update.sh (see README, Releasing)."
+print "Next: publish the GitHub release, then run scripts/prepare-update.sh (see docs/releasing.md)."
