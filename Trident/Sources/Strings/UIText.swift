@@ -97,6 +97,36 @@ nonisolated enum UIText {
     static func revertTo(_ app: String) -> String { String(localized: "Revert to \(app)'s last batch") }
     static var revertToGroup: String { String(localized: "Revert to the group") }
 
+    /// Header counts when the app has no build: nothing can install (AF10).
+    static func idleCountsNoBuild(connected: Int, checked: Int) -> String {
+        String(localized: "\(connected) connected · \(checked) checked · no build, install disabled")
+    }
+
+    /// The app title's facts when its build is gone (AF10).
+    static func lastSeenMeta(_ last: LastSeenBuild, now: Date = Date()) -> String {
+        var parts = [last.versionText, last.configuration].compactMap { $0 }
+        if let date = last.builtAt { parts.append(shortAgo(date, now: now)) }
+        parts.append(String(localized: "path no longer exists"))
+        return String(localized: "Last: \(parts.joined(separator: " · "))")
+    }
+
+    /// "16:45" today, else "2 wk ago" (abbreviated, so the sidebar stays narrow).
+    static func shortAgo(_ date: Date, now: Date = Date()) -> String {
+        if Calendar.current.isDate(date, inSameDayAs: now) { return date.formatted(date: .omitted, time: .shortened) }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.dateTimeStyle = .named
+        return formatter.localizedString(for: date, relativeTo: now)
+    }
+
+    /// The sidebar row's second line: only the status when there is one, else version and time.
+    static func sidebarSubtitle(versionText: String?, builtAt: Date?, hasBuild: Bool, installed: Bool,
+                                now: Date = Date()) -> (text: String, isWarning: Bool) {
+        if !hasBuild { return (String(localized: "Build not found"), true) }
+        if !installed { return (String(localized: "Not installed yet"), false) }
+        return ([versionText, builtAt.map { shortAgo($0, now: now) }].compactMap { $0 }.joined(separator: " · "), false)
+    }
+
     static func idleCounts(_ c: TargetCounts.Idle) -> String {
         if c.skipped == 0 {
             return String(localized: "\(c.connected) connected · \(c.checked) checked: \(c.willInstall) will install")

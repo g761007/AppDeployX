@@ -15,6 +15,23 @@ nonisolated struct AppEntry: Codable, Identifiable, Equatable, Sendable {
     /// The .app the user chose last (Debug and Release builds may differ).
     var preferredPath: String?
     var addedAt: Date
+    /// The last build Trident read for this app, for when it is gone ("Last: 1.0 (7) · Debug · 2 wk ago").
+    var lastSeen: LastSeenBuild? = nil
+}
+
+nonisolated struct LastSeenBuild: Codable, Equatable, Sendable {
+    /// "1.0 (7)"
+    var versionText: String?
+    /// "Debug", from the build folder name; nil when unknown.
+    var configuration: String?
+    var builtAt: Date?
+
+    /// "Debug" for ".../Build/Products/Debug-iphoneos/Lumen.app".
+    static func configuration(of appURL: URL) -> String? {
+        let folder = appURL.deletingLastPathComponent().lastPathComponent
+        guard folder.hasSuffix("-iphoneos") else { return nil }
+        return String(folder.dropLast("-iphoneos".count))
+    }
 }
 
 /// What ⌘<n> points at.
@@ -60,6 +77,12 @@ nonisolated struct AppRoster: Codable, Equatable, Sendable {
         let entry = AppEntry(id: bundleID, displayName: displayName, slot: slot, preferredPath: path, addedAt: now)
         entries.append(entry)
         return entry
+    }
+
+    /// Remembers the build just read for an app.
+    mutating func setLastSeen(_ build: LastSeenBuild, for bundleID: String) {
+        guard let i = entries.firstIndex(where: { $0.id == bundleID }), entries[i].lastSeen != build else { return }
+        entries[i].lastSeen = build
     }
 
     /// Removes an app; its number becomes empty and is not given to anyone else.

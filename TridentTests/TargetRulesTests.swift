@@ -77,6 +77,15 @@ struct TargetRulesTests {
         #expect(fromGroup.checked == ["C", "D"])                  // back to the group, not the last batch
     }
 
+    /// M9 (AF13): a group picked as it is can be reverted to the app's last batch.
+    @Test func aPickedGroupRevertsToTheLastBatch() {
+        let records = ["lumen": record("lumen", ["A", "B"])]
+        let qa = group("QA", ["C", "D"])
+        let reverted = TargetRules.revert(TargetRules.apply(qa), bundleID: "lumen", records: records, groups: [qa])
+        #expect(reverted.checked == ["A", "B"])
+        #expect(reverted.basis == .lastBatch(matchingGroupID: nil))
+    }
+
     @Test func restoredChecksThatDifferFromTheLastBatchShowAsEdited() {
         let records = ["lumen": record("lumen", ["A"])]
         #expect(!TargetRules.restore(checked: ["A"], bundleID: "lumen", records: records, groups: []).isEdited)

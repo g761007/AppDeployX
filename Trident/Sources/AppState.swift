@@ -51,7 +51,13 @@ class AppState: ObservableObject {
         }
     }
     /// Info.plist values of the chosen build, or nil when unreadable.
-    @Published var appInfo: AppBundleInfo?
+    @Published var appInfo: AppBundleInfo? {
+        didSet {
+            guard let appInfo, let appURL, roster.entry(appInfo.bundleIdentifier) != nil else { return }
+            roster.setLastSeen(LastSeenBuild(versionText: appInfo.versionText, configuration: LastSeenBuild.configuration(of: appURL),
+                                             builtAt: appInfo.buildDate), for: appInfo.bundleIdentifier)
+        }
+    }
     /// The chosen build's embedded provisioning profile, or nil (no profile, or still loading).
     @Published var appProfile: ProvisioningProfile?
 

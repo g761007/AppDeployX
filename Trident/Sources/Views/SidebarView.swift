@@ -25,6 +25,7 @@ struct SidebarView: View {
                     Text("No apps yet. Build one in Xcode, or drop an .app here.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        .lineLimit(nil)
                         .fixedSize(horizontal: false, vertical: true)
                         .selectionDisabled()
                 }
@@ -52,6 +53,7 @@ struct SidebarView: View {
                         Text("Connect an iPhone with a cable, unlock it and tap Trust: it shows up here.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
+                            .lineLimit(nil)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .selectionDisabled()
@@ -161,26 +163,15 @@ struct AppRow: View {
 
     private var build: (url: URL, info: AppBundleInfo)? { state.newestBuild(of: entry) }
 
-    @ViewBuilder
     private var subtitle: some View {
-        if let build {
-            if state.records[entry.id] == nil {
-                Text("\(build.info.versionText ?? "") · not installed yet").foregroundStyle(.secondary)
-            } else {
-                Text("\(build.info.versionText ?? "") · \(build.info.buildDate.map(Self.when) ?? "")").foregroundStyle(.secondary)
-            }
-        } else {
-            // On the selected (accent) row orange has too little contrast; use the row's text color.
-            Text("Build not found")
-                .foregroundStyle(state.currentBundleID == entry.id ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
-        }
+        let line = UIText.sidebarSubtitle(versionText: build?.info.versionText, builtAt: build?.info.buildDate,
+                                          hasBuild: build != nil, installed: state.records[entry.id] != nil)
+        // On the selected (accent) row orange has too little contrast; use the row's text color.
+        return Text(line.text)
+            .foregroundStyle(line.isWarning && state.currentBundleID != entry.id ? AnyShapeStyle(Color.orange) : AnyShapeStyle(.secondary))
     }
 
-    nonisolated static func when(_ date: Date) -> String {
-        Calendar.current.isDateInToday(date)
-            ? date.formatted(date: .omitted, time: .shortened)
-            : date.formatted(.relative(presentation: .named))
-    }
+    nonisolated static func when(_ date: Date) -> String { UIText.shortAgo(date) }
 
     private var accessibilityText: String {
         var parts = [entry.displayName]

@@ -53,9 +53,13 @@ struct AppHeaderView: View {
         }
     }
 
-    /// "4.2.0 (318) · Debug · built 11:58 · com.example.lumen"
+    /// "4.2.0 (318) · Debug · built 11:58 · com.example.lumen"; when the build is gone,
+    /// "Last: 1.0 (7) · Debug · 2 wk ago · path no longer exists".
     private var meta: String {
-        guard let info = state.appInfo else { return entry.id }
+        guard let info = state.appInfo else {
+            if let last = entry.lastSeen { return UIText.lastSeenMeta(last) }
+            return entry.id
+        }
         var parts = [info.versionText].compactMap { $0 }
         if let config = configuration { parts.append(config) }
         if let date = info.buildDate {
@@ -66,8 +70,7 @@ struct AppHeaderView: View {
     }
 
     private var configuration: String? {
-        guard let path = state.appURL?.deletingLastPathComponent().lastPathComponent, path.hasSuffix("-iphoneos") else { return nil }
-        return String(path.dropLast("-iphoneos".count))
+        state.appURL.flatMap(LastSeenBuild.configuration(of:))
     }
 
     private var buildMenuTitle: String {

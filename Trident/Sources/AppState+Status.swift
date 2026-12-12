@@ -14,6 +14,9 @@ struct DeviceRowModel: Identifiable, Equatable {
     /// nil when not connected now.
     var device: Device?
     var isChecked: Bool
+
+    /// Not connected now: the row is dimmed, its warning stays readable (spec §3.6).
+    var isDimmed: Bool { device == nil }
 }
 
 extension AppState {
@@ -106,7 +109,12 @@ extension AppState {
 
     /// "Revert to Lumen's last batch" while the checks were edited by hand.
     var revertTitle: String? {
-        guard selection.isEdited, let app = currentAppName else { return nil }
+        guard let app = currentAppName else { return nil }
+        if !selection.isEdited {
+            // A group picked as it is, when this app has a last batch to go back to (M9, AF13).
+            guard case .group = selection.basis, let id = currentBundleID, records[id] != nil else { return nil }
+            return UIText.revertTo(app)
+        }
         if case .group = selection.basis { return UIText.revertToGroup }
         if case .none = selection.basis { return nil }
         return UIText.revertTo(app)
@@ -163,6 +171,13 @@ extension AppState {
 
     /// "Install to 2 devices".
     var installTitle: String {
-        plan.queuedCount == 0 ? String(localized: "Install") : String(localized: "Install to \(plan.queuedCount) devices")
+        if buildState == .missing || plan.queuedCount == 0 { return String(localized: "Install") }
+        return String(localized: "Install to \(plan.queuedCount) devices")
+    }
+
+    /// The device table header's counts; with no build: "3 connected · 1 checked · no build, install disabled".
+    var idleCountsText: String {
+        if buildState == .missing { return UIText.idleCountsNoBuild(connected: idleCounts.connected, checked: idleCounts.checked) }
+        return UIText.idleCounts(idleCounts)
     }
 }

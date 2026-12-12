@@ -175,6 +175,8 @@ enum UIFixtures {
             state.appURL = nil
             try? FileManager.default.removeItem(at: orbit.0)
             state.recentBuilds.removeAll { $0.info.bundleIdentifier == "com.example.orbit" }
+            state.roster.setLastSeen(LastSeenBuild(versionText: "1.0 (7)", configuration: "Debug", builtAt: Date().addingTimeInterval(-14 * day)),
+                                     for: "com.example.orbit")
         case "AF11":
             state.devices = []
             state.records = [:]

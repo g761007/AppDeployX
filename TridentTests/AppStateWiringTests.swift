@@ -143,3 +143,91 @@ struct NewBuildRetryTests {
         #expect(state.checkedDeviceIDs.contains(d.id))
     }
 }
+
+/// Design QA fixes that live in AppState: header link, dimming, the no-build header and button.
+@MainActor @Suite(.serialized)
+struct DesignQAStateTests {
+    let t = Date(timeIntervalSince1970: 1_000)
+
+    func makeState() -> (AppState, SettingsStore) {
+        let store = SettingsStore.temporary()
+        let state = AppState(settings: store, loadSettings: false)
+        state.roster.add(bundleID: "lumen", displayName: "Lumen", path: nil, now: t)
+        state.roster.add(bundleID: "quill", displayName: "Quill", path: nil, now: t)
+        state.records["lumen"] = AppBatchRecord(bundleID: "lumen", startedAt: t, results: [
+            DeviceResult(deviceID: "A", deviceName: "Test A", outcome: .installed, buildNumber: "317", at: t)])
+        state.devices = [Device(id: "A", name: "Test A", osVersion: "18.5", connection: .usb, backend: .devicectl)]
+        state.groups = [DeviceGroup(name: "Tidepool QA", members: [.init(id: "A", name: "Test A"), .init(id: "D", name: "Test D")],
+                                    bundleIDs: ["tidepool"])]
+        return (state, store)
+    }
+
+    /// AF13 / M9: after picking a group, the header offers "Revert to Lumen's last batch".
+    @Test func aPickedGroupOffersRevertToTheLastBatch() throws {
+        let (state, store) = makeState()
+        defer { store.removeAll() }
+        state.switchApp(to: "lumen")
+        #expect(state.revertTitle == nil)                     // on the last batch: nothing to revert
+        state.applyGroup(try #require(state.groups.first))
+        #expect(state.revertTitle == "Revert to Lumen's last batch")
+        state.revertChecks()
+        #expect(state.checkedDeviceIDs == ["A"])
+        // An app with no last batch has nothing to go back to.
+        state.switchApp(to: "quill")
+        state.applyGroup(try #require(state.groups.first))
+        #expect(state.revertTitle == nil)
+    }
+
+    /// AF04 / spec §3.6: a checked device that is not connected is dimmed; connected ones are not.
+    @Test func checkedButNotConnectedRowsAreDimmed() throws {
+        let (state, store) = makeState()
+        defer { store.removeAll() }
+        state.switchApp(to: "lumen")
+        state.toggleChecked("D")
+        let rows = Dictionary(uniqueKeysWithValues: state.tableRows.map { ($0.id, $0) })
+        #expect(try #require(rows["D"]).isDimmed)
+        #expect(!(try #require(rows["A"]).isDimmed))
+    }
+
+    /// AF10: with no build the header says so and the button is just "Install".
+    @Test func noBuildHeaderAndButton() {
+        let (state, store) = makeState()
+        defer { store.removeAll() }
+        state.switchApp(to: "lumen")
+        #expect(state.buildState == .missing)
+        #expect(state.idleCountsText == "1 connected · 1 checked · no build, install disabled")
+        #expect(state.installTitle == "Install")
+    }
+}
+
+/// Sidebar second line and the title facts for a missing build (design QA, owner verdict).
+struct SidebarSubtitleTests {
+    let now = Date(timeIntervalSince1970: 2_000_000_000)
+
+    @Test func aStatusIsShownAloneWithoutTheVersion() {
+        #expect(UIText.sidebarSubtitle(versionText: "0.3 (12)", builtAt: now, hasBuild: true, installed: false, now: now).text
+                == "Not installed yet")
+        let missing = UIText.sidebarSubtitle(versionText: nil, builtAt: nil, hasBuild: false, installed: true, now: now)
+        #expect(missing.text == "Build not found" && missing.isWarning)
+    }
+
+    @Test func olderBuildsUseShortTimes() {
+        let line = UIText.sidebarSubtitle(versionText: "1.0 (7)", builtAt: now.addingTimeInterval(-14 * 86_400),
+                                          hasBuild: true, installed: true, now: now).text
+        #expect(line == "1.0 (7) · 2w ago")         // RelativeDateTimeFormatter .abbreviated
+        #expect(!line.contains("weeks"))
+    }
+
+    @Test func aMissingBuildShowsWhatWasThereLast() {
+        let last = LastSeenBuild(versionText: "1.0 (7)", configuration: "Debug", builtAt: now.addingTimeInterval(-14 * 86_400))
+        let meta = UIText.lastSeenMeta(last, now: now)
+        #expect(meta.hasPrefix("Last: 1.0 (7) · Debug · 2w ago"))
+        #expect(meta.hasSuffix(" · path no longer exists"))
+    }
+
+    @Test func rostersSavedBefore13StillLoad() throws {
+        let json = #"{"entries":[{"id":"lumen","displayName":"Lumen","slot":1,"addedAt":0}],"highestSlotEverUsed":1,"retiredSlots":{}}"#
+        let roster = try #require(AppRoster.decode(Data(json.utf8)))
+        #expect(roster.entries.first?.lastSeen == nil)
+    }
+}

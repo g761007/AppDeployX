@@ -61,7 +61,8 @@ nonisolated enum TargetRules {
         case .lastBatch, .none:
             return onSwitch(to: bundleID, records: records, groups: groups)
         case .group(let id):
-            guard let group = groups.first(where: { $0.id == id }) else {
+            // A group picked as it is: "revert" goes back to the app's last batch (M9, AF13).
+            guard selection.isEdited, let group = groups.first(where: { $0.id == id }) else {
                 return onSwitch(to: bundleID, records: records, groups: groups)
             }
             return apply(group)

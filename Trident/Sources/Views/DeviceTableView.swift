@@ -56,8 +56,8 @@ struct DeviceTableView: View {
             } else {
                 Text("Devices").font(.headline)
                 // The counts keep their room; the basis on the right is cut first.
-                Text(UIText.idleCounts(state.idleCounts)).foregroundStyle(.secondary).monospacedDigit()
-                    .help(UIText.idleCounts(state.idleCounts))
+                Text(state.idleCountsText).foregroundStyle(.secondary).monospacedDigit()
+                    .help(state.idleCountsText)
                     .layoutPriority(1)
                 Spacer(minLength: 4)
                 basis
@@ -87,9 +87,13 @@ struct DeviceTableView: View {
 
     @ViewBuilder
     private var basis: some View {
-        if state.selection.isEdited, let revert = state.revertTitle {
+        if let revert = state.revertTitle {
             HStack(spacing: 4) {
-                Text("Edited ·").foregroundStyle(.secondary)
+                if state.selection.isEdited {
+                    Text("Edited ·").foregroundStyle(.secondary)
+                } else if let text = state.basisText {
+                    Text(verbatim: text + " ·").foregroundStyle(.secondary).truncationMode(.tail).help(text)
+                }
                 Button(revert) { state.revertChecks() }
                     .buttonStyle(.link)
                     .disabled(state.isInstalling)
@@ -114,19 +118,21 @@ struct DeviceRowView: View {
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .disabled(state.isInstalling)
+                .opacity(row.isDimmed ? 0.55 : 1)
                 .accessibilityLabel(Text("Install to \(row.name)"))
             VStack(alignment: .leading, spacing: 1) {
                 Text(row.name).fontWeight(.medium).lineLimit(1)
+                    .foregroundStyle(row.isDimmed ? .secondary : .primary)
                 Text(facts).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(width: 172, alignment: .leading)
+            .opacity(row.isDimmed ? 0.55 : 1)
             status
                 .frame(maxWidth: .infinity, alignment: .leading)
             action
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 46)
-        .opacity(row.device == nil ? 0.6 : 1)
         .overlay {
             if case .resumed = state.overrideStatus(for: row.id), row.isChecked {
                 RoundedRectangle(cornerRadius: 6).stroke(.orange, lineWidth: 1.5).padding(2)

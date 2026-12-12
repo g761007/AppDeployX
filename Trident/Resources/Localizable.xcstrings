@@ -193,19 +193,6 @@
         }
       }
     },
-    "%@ · %@" : {
-      "shouldTranslate" : false
-    },
-    "%@ · not installed yet" : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · 還沒裝過"
-          }
-        }
-      }
-    },
     "%@ — %@ · last used for %@" : {
       "localizations" : {
         "zh-Hant" : {
@@ -271,6 +258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 已取消"
+          }
+        }
+      }
+    },
+    "%lld connected · %lld checked · no build, install disabled" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 台連線 · %2$lld 勾選 · 沒有 build，安裝停用"
           }
         }
       }
@@ -420,9 +417,6 @@
           }
         }
       }
-    },
-    "+%lld" : {
-      "shouldTranslate" : false
     },
     ", " : {
       "localizations" : {
@@ -1250,6 +1244,16 @@
         }
       }
     },
+    "Last: %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次：%@"
+          }
+        }
+      }
+    },
     "Launch After Install" : {
       "localizations" : {
         "zh-Hant" : {
@@ -2020,6 +2024,16 @@
         }
       }
     },
+    "path no longer exists" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路徑已不存在"
+          }
+        }
+      }
+    },
     "the device" : {
       "localizations" : {
         "zh-Hant" : {
@@ -2029,9 +2043,6 @@
           }
         }
       }
-    },
-    "·" : {
-      "shouldTranslate" : false
     },
     "⌘%lld" : {
       "shouldTranslate" : false
@@ -2055,9 +2066,6 @@
           }
         }
       }
-    },
-    "⚠" : {
-      "shouldTranslate" : false
     }
   },
   "version" : "1.0"
