@@ -14,7 +14,7 @@ struct TridentApp: App {
     private let appUpdater = AppUpdater()
     
     var body: some Scene {
-        Window("AppDeployX", id: "main") {
+        Window("Trident", id: "main") {
             ContentView()
                 .environmentObject(appState)
                 .frame(minWidth: 900, minHeight: 600)

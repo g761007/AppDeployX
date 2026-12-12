@@ -61,7 +61,7 @@ nonisolated enum BackendSelector {
         return merged
     }
 
-    /// Reads the `ForceBackend` user default (`defaults write com.tw.AppDeployX ForceBackend ios-deploy`).
+    /// Reads the `ForceBackend` user default (`defaults write io.github.g761007.trident-ios ForceBackend ios-deploy`).
     static func forcedBackend(_ value: String?) -> BackendKind? {
         value.flatMap { BackendKind(rawValue: $0.trimmingCharacters(in: .whitespaces).lowercased()) }
     }

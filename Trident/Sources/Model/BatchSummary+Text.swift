@@ -48,7 +48,7 @@ extension BatchRun {
         var lines: [String] = []
         let appName = app?.displayName ?? appURL.deletingPathExtension().lastPathComponent
         let version = app?.versionText.map { " \($0)" } ?? ""
-        lines.append("AppDeployX: \(appName)\(version)")
+        lines.append("Trident: \(appName)\(version)")
         lines.append(headline(now: now))
         for job in jobs {
             lines.append("\(job.symbol) \(job.device.name): \(job.statusText)")

@@ -83,7 +83,7 @@ class AppState: ObservableObject {
     }
 
     // Queue & buffer for handling logs
-    private let logQueue = DispatchQueue(label: "AppDeployX.logQueue")
+    private let logQueue = DispatchQueue(label: "Trident.logQueue")
     private var pendingLog: [LogLine] = []
     private var isFlushScheduled: Bool = false
     // Maximum number of log lines kept
@@ -242,7 +242,7 @@ class AppState: ObservableObject {
     
     // MARK: - Refresh Devices
 
-    /// Hidden override: `defaults write com.tw.AppDeployX ForceBackend ios-deploy|devicectl`
+    /// Hidden override: `defaults write io.github.g761007.trident-ios ForceBackend ios-deploy|devicectl`
     private let forceBackendKey = "ForceBackend"
 
     /// Log callback safe to call from any thread.

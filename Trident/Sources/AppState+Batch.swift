@@ -8,7 +8,7 @@ import AppKit
 import UserNotifications
 
 extension AppState {
-    /// Hidden setting: `defaults write com.tw.AppDeployX MaxConcurrentInstalls <n>`.
+    /// Hidden setting: `defaults write io.github.g761007.trident-ios MaxConcurrentInstalls <n>`.
     var maxConcurrentInstalls: Int {
         let value = UserDefaults.standard.integer(forKey: "MaxConcurrentInstalls")
         return value > 0 ? value : BatchEngine.defaultMaxConcurrent

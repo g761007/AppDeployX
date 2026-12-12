@@ -48,7 +48,7 @@ struct BatchSummaryTextTests {
     @Test func summaryTextHasEveryDeviceButNoIdentifiers() {
         let text = finished.summaryText(now: t0)
         #expect(text == """
-        AppDeployX: Demo 1.2 (34)
+        Trident: Demo 1.2 (34)
         2/4 installed, 1 failed, 1 cancelled, 1 skipped · 0:12
         ✓ Phone A: Installed
         ✗ Phone B: Device is locked. Unlock it and try again.

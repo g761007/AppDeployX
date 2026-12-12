@@ -11,7 +11,7 @@ import Foundation
 final class BatchEngine {
     /// From the spike (plan section 5.1): two USB installs at once were stable and ~34% faster
     /// than one after the other; 3 covers the usual 2–3 phones (3 at once was not tested).
-    /// Override: `defaults write com.tw.AppDeployX MaxConcurrentInstalls <n>`.
+    /// Override: `defaults write io.github.g761007.trident-ios MaxConcurrentInstalls <n>`.
     static let defaultMaxConcurrent = 3
 
     /// Devices whose installs never overlap each other, because running them in parallel

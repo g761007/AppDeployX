@@ -84,7 +84,7 @@ nonisolated struct DevicectlBackend: DeviceBackend {
     /// Runs devicectl with `--json-output <temp file>` and returns the parsed JSON, if any.
     private func runWithJSON(_ arguments: [String], log: LogSink?) async throws -> (ProcessResult, [String: Any]?) {
         let jsonURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("AppDeployX-devicectl-\(UUID().uuidString).json")
+            .appendingPathComponent("Trident-devicectl-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: jsonURL) }
 
         let result = try await ProcessRunner.run(
