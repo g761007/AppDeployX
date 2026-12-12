@@ -37,6 +37,14 @@ struct StatusLineTests {
         #expect(StatusLine.compose(short).fullText == "A · D · i")
     }
 
+    /// zh-Hant: no "。 ·" where two sentences are joined; the last one keeps its "。".
+    @Test func chineseSentencesAreJoinedWithoutTheFullStop() {
+        let composed = StatusLine.compose([item(.decision, "Lumen 剛建置 (319)。上一批是 (318)：重試會改裝 319。"),
+                                           item(.skipped, "測試機 D 被預檢擋下"), item(.info, "剛建置 (319)。")])
+        #expect(composed.fullText == "Lumen 剛建置 (319)。上一批是 (318)：重試會改裝 319 · 測試機 D 被預檢擋下 · 剛建置 (319)。")
+        #expect(!composed.fullText.contains("。 ·"))
+    }
+
     @Test func aBlockingReasonComesBeforeSkippedDevicesAndInfo() {
         let composed = StatusLine.compose([item(.skipped, "offline", warning: true), item(.blocking, "no build"),
                                            item(.info, "just built")])

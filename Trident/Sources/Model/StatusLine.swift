@@ -47,8 +47,13 @@ nonisolated struct ComposedStatus: Equatable, Sendable {
     /// Any item is a warning: the whole line is orange and starts with one ⚠.
     var isWarning: Bool
 
-    /// The whole line as plain text, for the tooltip and VoiceOver.
-    var fullText: String { items.map(\.text).joined(separator: " · ") }
+    /// The whole line as plain text, for the tooltip and VoiceOver. A Chinese sentence's "。"
+    /// is dropped before the " · " separator ("…改裝 319 · 測試機…", not "…319。 · 測試機…").
+    var fullText: String {
+        items.enumerated().map { i, item in
+            i < items.count - 1 && item.text.hasSuffix("。") ? String(item.text.dropLast()) : item.text
+        }.joined(separator: " · ")
+    }
 }
 
 /// The state the second line is written from. Names are display names, never UDIDs.
