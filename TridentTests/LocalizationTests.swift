@@ -35,6 +35,11 @@ struct TraditionalChineseStatusTests {
         #expect(try zh("Choose an app → choose devices") != zh("Choose an app, then choose devices"))
     }
 
+    /// AF10: the short message, the same as the English "No build of Orbit Notes found".
+    @Test func missingBuildIsShortInChineseToo() throws {
+        #expect(String(format: try zh("No build of %@ found"), "Orbit Notes") == "找不到 Orbit Notes 的 build")
+    }
+
     @Test func countsReadLikeTheSpec() throws {
         let format = try zh("%lld connected · %lld checked: %lld will install · %lld skipped")
         #expect(String(format: format, 3, 3, 2, 1) == "3 台連線 · 3 勾選：2 會安裝 · 1 略過")

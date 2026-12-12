@@ -1455,7 +1455,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找不到 %@ 的 build：可能已被清掉，或建置到別的資料夾。建置完成後會自動恢復。"
+            "value" : "找不到 %@ 的 build"
           }
         }
       }
