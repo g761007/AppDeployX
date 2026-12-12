@@ -11,6 +11,7 @@ import SwiftUI
 struct AppDeployX: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var appState = AppState()
+    private let appUpdater = AppUpdater()
     
     var body: some Scene {
         Window("AppDeployX", id: "main") {
@@ -21,6 +22,9 @@ struct AppDeployX: App {
         .commands {
             // Single-window app: no File > New Window
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesView(updater: appUpdater.updater)
+            }
         }
     }
 }
