@@ -59,7 +59,7 @@ final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
     var isBusy: () -> Bool = { false }
 
     func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem,
-                 untilInvoking installHandler: @escaping () -> Void) -> Bool {
+                 untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
         gate.shouldPostpone(isBusy: isBusy(), relaunch: installHandler)
     }
 }
