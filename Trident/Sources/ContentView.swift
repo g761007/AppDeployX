@@ -36,6 +36,8 @@ struct ContentView: View {
             }
         }
         .onAppear {
+            // The unit tests' host never lists devices.
+            guard !SettingsStore.isTestHost else { return }
             // Auto-refresh devices on appear
             state.refreshDevices()
             state.rescanBuilds()

@@ -10,10 +10,14 @@ import Combine
 import AppKit
 
 class AppState: ObservableObject {
+    /// Persistent settings: UserDefaults.standard in the app, a throwaway suite in tests.
+    let settings: SettingsStore
+    var defaults: UserDefaults { settings.defaults }
+
     @Published var devices: [Device] = []
     /// Devices to install to. Kept across launches; may include devices that are not connected now.
-    @Published var checkedDeviceIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "CheckedDeviceIDs") ?? []) {
-        didSet { UserDefaults.standard.set(Array(checkedDeviceIDs).sorted(), forKey: "CheckedDeviceIDs") }
+    @Published var checkedDeviceIDs: Set<String> = [] {
+        didSet { defaults.set(Array(checkedDeviceIDs).sorted(), forKey: "CheckedDeviceIDs") }
     }
     @Published var appURL: URL? {
         didSet {
@@ -33,8 +37,8 @@ class AppState: ObservableObject {
     @Published var appProfile: ProvisioningProfile?
     /// Devices whose preflight problem the user chose to ignore ("Install Anyway"); reset when the app changes.
     @Published var preflightOverrides: Set<String> = []
-    @Published var launchAfterInstall: Bool = UserDefaults.standard.bool(forKey: "LaunchAfterInstall") {
-        didSet { UserDefaults.standard.set(launchAfterInstall, forKey: "LaunchAfterInstall") }
+    @Published var launchAfterInstall: Bool = false {
+        didSet { defaults.set(launchAfterInstall, forKey: "LaunchAfterInstall") }
     }
     @Published private(set) var logLines: [LogLine] = []
     /// Show only this device's log lines; nil shows everything.
@@ -42,22 +46,22 @@ class AppState: ObservableObject {
     var visibleLogText: String { LogLine.render(logLines, deviceID: logFilterDeviceID) }
     @Published var isRefreshing: Bool = false
     /// Named device groups; each remembers the apps it was used for.
-    @Published var groups: [DeviceGroup] = GroupRules.decode(UserDefaults.standard.data(forKey: "DeviceGroups")) {
-        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(groups), forKey: "DeviceGroups") }
+    @Published var groups: [DeviceGroup] = [] {
+        didSet { defaults.set(try? JSONEncoder().encode(groups), forKey: "DeviceGroups") }
     }
     /// The group whose members are checked now (applied by the user or for the chosen app).
     @Published var activeGroupID: UUID?
     /// Devices each app (bundle id) was last installed to, used when no group is remembered for it.
     var lastTargetsByBundleID: [String: [String]] {
-        get { UserDefaults.standard.dictionary(forKey: "LastTargetsByBundleID") as? [String: [String]] ?? [:] }
-        set { UserDefaults.standard.set(newValue, forKey: "LastTargetsByBundleID") }
+        get { defaults.dictionary(forKey: "LastTargetsByBundleID") as? [String: [String]] ?? [:] }
+        set { defaults.set(newValue, forKey: "LastTargetsByBundleID") }
     }
     /// The newest device builds in DerivedData (and added folders), newest first.
     @Published var recentBuilds: [BuildCandidate] = []
     /// Extra folders searched for builds, besides DerivedData.
-    @Published var extraBuildFolders: [String] = UserDefaults.standard.stringArray(forKey: "BuildSearchFolders") ?? [] {
+    @Published var extraBuildFolders: [String] = [] {
         didSet {
-            UserDefaults.standard.set(extraBuildFolders, forKey: "BuildSearchFolders")
+            defaults.set(extraBuildFolders, forKey: "BuildSearchFolders")
             watchBuildFolders()
         }
     }
@@ -72,8 +76,8 @@ class AppState: ObservableObject {
     /// The current or last batch install.
     @Published private(set) var batch: BatchRun?
     /// The last batch's app and devices, for "Install Again" (⌘R).
-    @Published var lastBatch: LastBatch? = LastBatch.decode(UserDefaults.standard.data(forKey: "LastBatch")) {
-        didSet { UserDefaults.standard.set(lastBatch?.encoded(), forKey: "LastBatch") }
+    @Published var lastBatch: LastBatch? {
+        didSet { defaults.set(lastBatch?.encoded(), forKey: "LastBatch") }
     }
     var isInstalling: Bool { batch?.isBusy ?? false }
     /// Which checked devices the next batch installs to or skips, and why Install may be disabled.
@@ -119,13 +123,47 @@ class AppState: ObservableObject {
     private let recentAppsKey  = "RecentAppBundlePaths"
     
     // MARK: - Init
-    init() {
+
+    /// - Parameter settings: nil chooses the standard defaults in the app and a throwaway
+    ///   store when the app hosts the unit tests.
+    init(settings: SettingsStore? = nil) {
+        let settings = settings ?? (SettingsStore.isTestHost ? .temporary(name: "io.github.g761007.trident-ios.testhost") : .standard)
+        self.settings = settings
+        let importReport = settings.suiteName == nil
+            ? LegacyImport.run(legacy: LegacyImport.readLegacyDomain(named: Self.legacyDomainName), into: settings.defaults)
+            : nil
+        let defaults = settings.defaults
+        checkedDeviceIDs = Set(defaults.stringArray(forKey: "CheckedDeviceIDs") ?? [])
+        launchAfterInstall = defaults.bool(forKey: "LaunchAfterInstall")
+        groups = GroupRules.decode(defaults.data(forKey: "DeviceGroups"))
+        extraBuildFolders = defaults.stringArray(forKey: "BuildSearchFolders") ?? []
+        lastBatch = LastBatch.decode(defaults.data(forKey: "LastBatch"))
+        if let importReport { logImport(importReport) }
         loadRecentApps()
         loadLastAppURL()
     }
-    
+
+    /// The AppDeployX 1.2 domain to import from. Debug builds accept `-LegacyImportDomain <name>`
+    /// so the import can be tried on a test domain instead of the real one.
+    private static var legacyDomainName: String {
+        #if DEBUG
+        if let name = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["LegacyImportDomain"] as? String {
+            return name
+        }
+        #endif
+        return LegacyImport.legacyDomain
+    }
+
+    private func logImport(_ report: LegacyImport.Report) {
+        if !report.copied.isEmpty {
+            appendLog("Imported AppDeployX 1.2 settings: \(report.copied.joined(separator: ", ")) (\(report.groupCount) group(s)).")
+        }
+        if !report.rejected.isEmpty {
+            appendLog("Did not import unreadable AppDeployX 1.2 settings: \(report.rejected.joined(separator: ", ")).")
+        }
+    }
+
     private func loadLastAppURL() {
-        let defaults = UserDefaults.standard
         guard let path = defaults.string(forKey: lastAppPathKey) else { return }
         
         let url = URL(fileURLWithPath: path)
@@ -140,7 +178,6 @@ class AppState: ObservableObject {
     }
     
     private func saveLastAppURL() {
-        let defaults = UserDefaults.standard
         if let url = appURL {
             defaults.set(url.path, forKey: lastAppPathKey)
         } else {
@@ -149,7 +186,6 @@ class AppState: ObservableObject {
     }
     
     private func loadRecentApps() {
-        let defaults = UserDefaults.standard
         guard let paths = defaults.array(forKey: recentAppsKey) as? [String] else { return }
         
         let fm = FileManager.default
@@ -162,7 +198,6 @@ class AppState: ObservableObject {
     }
     
     private func saveRecentApps() {
-        let defaults = UserDefaults.standard
         let paths = recentAppURLs.map { $0.path }
         defaults.set(paths, forKey: recentAppsKey)
     }
@@ -266,7 +301,7 @@ class AppState: ObservableObject {
 
         let devicectl = devicectl
         let iosDeploy = iosDeploy
-        let force = BackendSelector.forcedBackend(UserDefaults.standard.string(forKey: forceBackendKey))
+        let force = BackendSelector.forcedBackend(defaults.string(forKey: forceBackendKey))
         if let force {
             appendLog("ForceBackend override active: \(force.displayName)")
         }
