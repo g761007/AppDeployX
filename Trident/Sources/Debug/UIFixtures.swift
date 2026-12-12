@@ -120,8 +120,7 @@ enum UIFixtures {
             state.selection = TargetSelection(checked: [a.id, b.id, d.id], basis: .lastBatch(matchingGroupID: nil), isEdited: true)
             state.batchBundleID = lumenID
             state.batch = BatchRun(appURL: lumen.0, app: lumen.1, startedAt: Date().addingTimeInterval(-30), jobs: [
-                DeviceJob(device: a, state: .active(.failed(DeployError(kind: .deviceLocked, title: zh ? "裝置已鎖定" : "Device is locked",
-                                                                       recovery: zh ? "解鎖後按重試" : "Unlock it, then Retry.", raw: ""),
+                DeviceJob(device: a, state: .active(.failed(ErrorTranslator.make(.deviceLocked, device: a, raw: ""),
                                                            at: Date().addingTimeInterval(-10)))),
                 DeviceJob(device: b, state: .active(.succeeded(device: b.name, at: Date().addingTimeInterval(-11), launch: .notRequested))),
                 DeviceJob(device: d, state: .skipped(reason: Preflight.problem(device: d, app: lumen.1) ?? "", canOverride: true)),
@@ -137,8 +136,7 @@ enum UIFixtures {
             state.selection = TargetSelection(checked: [a.id, b.id, d.id], basis: .lastBatch(matchingGroupID: nil), isEdited: true)
             if name == "AF06" {
                 state.batch = BatchRun(appURL: lumen.0, app: old, startedAt: Date().addingTimeInterval(-600), jobs: [
-                    DeviceJob(device: a, state: .active(.failed(DeployError(kind: .deviceLocked, title: zh ? "裝置已鎖定" : "Device is locked",
-                                                                           recovery: zh ? "解鎖後按重試" : "Unlock it, then Retry.", raw: ""),
+                    DeviceJob(device: a, state: .active(.failed(ErrorTranslator.make(.deviceLocked, device: a, raw: ""),
                                                                at: Date().addingTimeInterval(-590)))),
                     DeviceJob(device: b, state: .active(.succeeded(device: b.name, at: Date().addingTimeInterval(-581), launch: .notRequested))),
                     DeviceJob(device: d, state: .skipped(reason: Preflight.problem(device: d, app: lumen.1) ?? "", canOverride: true)),

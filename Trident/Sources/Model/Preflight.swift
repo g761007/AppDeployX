@@ -11,20 +11,20 @@ import Foundation
 nonisolated enum Preflight {
     static func problem(device: Device, app: AppBundleInfo, profile: ProvisioningProfile? = nil, now: Date = Date()) -> String? {
         if let expiry = profile?.expirationDate, expiry < now {
-            return "The app's provisioning profile expired on \(expiry.formatted(date: .abbreviated, time: .omitted)). Build the app again in Xcode."
+            return String(localized: "The app's provisioning profile expired on \(expiry.formatted(date: .abbreviated, time: .omitted)). Build the app again in Xcode.")
         }
         if profile?.includes(deviceID: device.id) == false {
-            return "\(device.name) is not in the app's provisioning profile. Register the device in your Apple Developer account (Xcode can do it), then build again."
+            return String(localized: "\(device.name) is not in the app's provisioning profile. Register the device in your Apple Developer account (Xcode can do it), then build again.")
         }
         if let minimum = app.minimumOSVersion,
            device.osVersion != "unknown",
            compareVersions(device.osVersion, minimum) == .orderedAscending {
-            return "Needs iOS \(minimum); \(device.name) has iOS \(device.osVersion)."
+            return String(localized: "Needs iOS \(minimum); \(device.name) has iOS \(device.osVersion).")
         }
         if let kind = device.kind, !app.deviceFamilies.isEmpty,
            !app.deviceFamilies.contains(kind.familyNumber) {
             let supported = app.deviceFamilies.contains(1) ? "iPhone" : "iPad"
-            return "This app supports \(supported) only; \(device.name) is an \(kind.rawValue)."
+            return String(localized: "This app supports \(supported) only; \(device.name) is an \(kind.rawValue).")
         }
         return nil
     }

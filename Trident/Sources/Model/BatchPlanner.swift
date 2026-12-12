@@ -37,16 +37,16 @@ nonisolated enum BatchPlanner {
 
         let reason: String?
         if isBusy {
-            reason = "An install is in progress."
+            reason = String(localized: "An install is in progress.")
         } else if targets.isEmpty {
-            reason = "Check at least one device."
+            reason = String(localized: "Check at least one device.")
         } else if appURL == nil {
-            reason = "Choose an .app first."
+            reason = String(localized: "Choose an .app first.")
         } else if !jobs.contains(where: { $0.state == .queued }) {
             if jobs.count == 1, case .skipped(let only, _) = jobs[0].state {
                 reason = only
             } else {
-                reason = "None of the checked devices can install now. See the note under each device."
+                reason = String(localized: "None of the checked devices can install now. See the note under each device.")
             }
         } else {
             reason = nil

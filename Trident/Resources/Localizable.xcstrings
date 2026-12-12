@@ -13,6 +13,26 @@
     "%@ %@ →" : {
       "shouldTranslate" : false
     },
+    "%@ can't accept installs right now. Unlock it and refresh, or install ios-deploy for older iOS versions." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 目前無法安裝。解鎖後重新整理；較舊的 iOS 請安裝 ios-deploy。"
+          }
+        }
+      }
+    },
+    "%@ doesn't trust this Mac" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不信任這台 Mac"
+          }
+        }
+      }
+    },
     "%@ failed: see the row, then Retry" : {
       "localizations" : {
         "zh-Hant" : {
@@ -49,6 +69,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 正在安裝，完成後才能安裝。"
+          }
+        }
+      }
+    },
+    "%@ is locked" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已鎖定"
+          }
+        }
+      }
+    },
+    "%@ is not in the app's provisioning profile. Register the device in your Apple Developer account (Xcode can do it), then build again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 不在 App 的描述檔裡。請在 Apple Developer 帳號登記這支手機（Xcode 可以代勞），再重新建置。"
+          }
+        }
+      }
+    },
+    "%@ is not paired with this Mac. Unlock it, tap Trust, then refresh." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有和這台 Mac 配對。解鎖後點「信任」，再重新整理。"
           }
         }
       }
@@ -109,6 +159,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 剛建置 (%2$@)。上一批是 (%3$@)：重試會改裝 %4$@。"
+          }
+        }
+      }
+    },
+    "%@ was not found" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 %@"
           }
         }
       }
@@ -404,12 +464,32 @@
         }
       }
     },
+    "Add the device to the profile and rebuild, or use a build whose profile includes it." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把這支手機加進描述檔再重新建置，或改用包含它的 build。"
+          }
+        }
+      }
+    },
     "All devices" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部裝置"
+          }
+        }
+      }
+    },
+    "An install is in progress." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安裝。"
           }
         }
       }
@@ -534,6 +614,16 @@
         }
       }
     },
+    "Can't reach %@ over Wi-Fi" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法透過 Wi-Fi 連到 %@"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "zh-Hant" : {
@@ -644,12 +734,32 @@
         }
       }
     },
+    "Check the USB cable and that the device is unlocked, then refresh." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查 USB 線、確認手機已解鎖，再重新整理。"
+          }
+        }
+      }
+    },
     "Choose .app…" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇 .app⋯"
+          }
+        }
+      }
+    },
+    "Choose an .app first." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先選擇 .app。"
           }
         }
       }
@@ -784,6 +894,26 @@
         }
       }
     },
+    "Developer Mode is off on %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的開發者模式沒有開"
+          }
+        }
+      }
+    },
+    "Developer Mode is off on %@. Turn it on in Settings > Privacy & Security > Developer Mode, then refresh." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的開發者模式沒有開。到「設定 › 隱私權與安全性 › 開發者模式」打開後再重新整理。"
+          }
+        }
+      }
+    },
     "Devices" : {
       "localizations" : {
         "zh-Hant" : {
@@ -840,6 +970,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "失敗 (%@)"
+          }
+        }
+      }
+    },
+    "Free up space on the device and try again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清出手機的空間後再試一次。"
           }
         }
       }
@@ -922,12 +1062,32 @@
         }
       }
     },
+    "Install Xcode (provides devicectl), or run: brew install ios-deploy" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請安裝 Xcode（內含 devicectl），或執行：brew install ios-deploy"
+          }
+        }
+      }
+    },
     "Install anyway" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "仍要安裝"
+          }
+        }
+      }
+    },
+    "Install failed" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安裝失敗"
           }
         }
       }
@@ -1140,6 +1300,16 @@
         }
       }
     },
+    "Make sure the device is unlocked, awake and on the same network as this Mac, or connect it with a USB cable, then refresh." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認手機已解鎖、沒有休眠、和這台 Mac 在同一個網路，或改用 USB 線連接，再重新整理。"
+          }
+        }
+      }
+    },
     "Mixed builds: %@" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1156,6 +1326,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名稱"
+          }
+        }
+      }
+    },
+    "Needs iOS %@; %@ has iOS %@." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要 iOS %1$@；%2$@ 是 iOS %3$@。"
           }
         }
       }
@@ -1180,6 +1360,16 @@
         }
       }
     },
+    "No install tool found" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到安裝工具"
+          }
+        }
+      }
+    },
     "No logs yet" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1191,6 +1381,16 @@
       }
     },
     "None of the checked devices can install now. See the note in each row." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "勾選的手機目前都不能安裝，請看各列的說明。"
+          }
+        }
+      }
+    },
+    "None of the checked devices can install now. See the note under each device." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
@@ -1216,6 +1416,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未連線 · 將略過"
+          }
+        }
+      }
+    },
+    "Not enough storage on %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的儲存空間不足"
           }
         }
       }
@@ -1400,6 +1610,16 @@
         }
       }
     },
+    "Renew the profile or certificate, rebuild, then try again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新描述檔或憑證，重新建置後再試一次。"
+          }
+        }
+      }
+    },
     "Resume" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1476,6 +1696,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "把目前的勾選存成群組⋯"
+          }
+        }
+      }
+    },
+    "See the log for the full output." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整輸出請看 Log。"
           }
         }
       }
@@ -1560,6 +1790,26 @@
         }
       }
     },
+    "The Wi-Fi install to %@ timed out" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過 Wi-Fi 安裝到 %@ 逾時"
+          }
+        }
+      }
+    },
+    "The app's provisioning profile expired on %@. Build the app again in Xcode." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 的描述檔已在 %@ 過期，請在 Xcode 重新建置。"
+          }
+        }
+      }
+    },
     "The build is still being written. Wait a moment." : {
       "localizations" : {
         "zh-Hant" : {
@@ -1570,12 +1820,42 @@
         }
       }
     },
+    "The provisioning profile or signing certificate has expired" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "描述檔或簽章憑證已過期"
+          }
+        }
+      }
+    },
     "Then the bar at the bottom reads “Install app → devices”: click it or press ⌘R." : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成後，底部那一列會寫出「安裝 哪個 App → 哪幾支手機」，按一下或 ⌘R 就裝。"
+          }
+        }
+      }
+    },
+    "This app supports %@ only; %@ is an %@." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 App 只支援 %1$@；%2$@ 是 %3$@。"
+          }
+        }
+      }
+    },
+    "This build's provisioning profile doesn't include %@" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 build 的描述檔不包含 %@"
           }
         }
       }
@@ -1600,12 +1880,42 @@
         }
       }
     },
+    "Turn it on in Settings > Privacy & Security > Developer Mode, restart the device, then try again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到「設定 › 隱私權與安全性 › 開發者模式」打開，重新開機後再試一次。"
+          }
+        }
+      }
+    },
     "Unknown device" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "不明的手機"
+          }
+        }
+      }
+    },
+    "Unlock the device and try again." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解鎖後再試一次。"
+          }
+        }
+      }
+    },
+    "Unlock the device, tap Trust when asked (or pair it in Xcode > Devices and Simulators), then refresh." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解鎖手機，出現詢問時點「信任」（或在 Xcode › Devices and Simulators 配對），再重新整理。"
           }
         }
       }
@@ -1640,6 +1950,16 @@
         }
       }
     },
+    "Wi-Fi installs can be slow or drop. Keep the device awake and near the router, or use a USB cable." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 安裝可能很慢或中斷。讓手機保持喚醒並靠近路由器，或改用 USB 線。"
+          }
+        }
+      }
+    },
     "Will be skipped" : {
       "localizations" : {
         "zh-Hant" : {
@@ -1670,12 +1990,32 @@
         }
       }
     },
+    "ios-deploy supports USB only. Connect %@ with a cable, or remove the ForceBackend override." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ios-deploy 只支援 USB。請用線連接 %@，或移除 ForceBackend 設定。"
+          }
+        }
+      }
+    },
     "not installed yet" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒裝過"
+          }
+        }
+      }
+    },
+    "the device" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這支手機"
           }
         }
       }

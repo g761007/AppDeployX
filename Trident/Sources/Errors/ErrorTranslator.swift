@@ -80,37 +80,37 @@ nonisolated enum ErrorTranslator {
     // MARK: - Messages
 
     static func make(_ kind: DeployError.Kind, device: Device?, raw: String) -> DeployError {
-        let name = device?.name ?? "the device"
+        let name = device?.name ?? String(localized: "the device")
         let (title, recovery): (String, String)
         switch kind {
         case .notPaired:
-            (title, recovery) = ("\(name) doesn't trust this Mac",
-                                 "Unlock the device, tap Trust when asked (or pair it in Xcode > Devices and Simulators), then refresh.")
+            (title, recovery) = (String(localized: "\(name) doesn't trust this Mac"),
+                                 String(localized: "Unlock the device, tap Trust when asked (or pair it in Xcode > Devices and Simulators), then refresh."))
         case .developerModeOff:
-            (title, recovery) = ("Developer Mode is off on \(name)",
-                                 "Turn it on in Settings > Privacy & Security > Developer Mode, restart the device, then try again.")
+            (title, recovery) = (String(localized: "Developer Mode is off on \(name)"),
+                                 String(localized: "Turn it on in Settings > Privacy & Security > Developer Mode, restart the device, then try again."))
         case .deviceNotInProfile:
-            (title, recovery) = ("This build's provisioning profile doesn't include \(name)",
-                                 "Add the device to the profile and rebuild, or use a build whose profile includes it.")
+            (title, recovery) = (String(localized: "This build's provisioning profile doesn't include \(name)"),
+                                 String(localized: "Add the device to the profile and rebuild, or use a build whose profile includes it."))
         case .deviceLocked:
-            (title, recovery) = ("\(name) is locked", "Unlock the device and try again.")
+            (title, recovery) = (String(localized: "\(name) is locked"), String(localized: "Unlock the device and try again."))
         case .profileExpired:
-            (title, recovery) = ("The provisioning profile or signing certificate has expired",
-                                 "Renew the profile or certificate, rebuild, then try again.")
+            (title, recovery) = (String(localized: "The provisioning profile or signing certificate has expired"),
+                                 String(localized: "Renew the profile or certificate, rebuild, then try again."))
         case .insufficientSpace:
-            (title, recovery) = ("Not enough storage on \(name)", "Free up space on the device and try again.")
+            (title, recovery) = (String(localized: "Not enough storage on \(name)"), String(localized: "Free up space on the device and try again."))
         case .deviceNotFound:
-            (title, recovery) = ("\(name) was not found", "Check the USB cable and that the device is unlocked, then refresh.")
+            (title, recovery) = (String(localized: "\(name) was not found"), String(localized: "Check the USB cable and that the device is unlocked, then refresh."))
         case .wifiUnreachable:
-            (title, recovery) = ("Can't reach \(name) over Wi-Fi",
-                                 "Make sure the device is unlocked, awake and on the same network as this Mac, or connect it with a USB cable, then refresh.")
+            (title, recovery) = (String(localized: "Can't reach \(name) over Wi-Fi"),
+                                 String(localized: "Make sure the device is unlocked, awake and on the same network as this Mac, or connect it with a USB cable, then refresh."))
         case .wifiTimeout:
-            (title, recovery) = ("The Wi-Fi install to \(name) timed out",
-                                 "Wi-Fi installs can be slow or drop. Keep the device awake and near the router, or use a USB cable.")
+            (title, recovery) = (String(localized: "The Wi-Fi install to \(name) timed out"),
+                                 String(localized: "Wi-Fi installs can be slow or drop. Keep the device awake and near the router, or use a USB cable."))
         case .toolMissing:
-            (title, recovery) = ("No install tool found", "Install Xcode (provides devicectl), or run: brew install ios-deploy")
+            (title, recovery) = (String(localized: "No install tool found"), String(localized: "Install Xcode (provides devicectl), or run: brew install ios-deploy"))
         case .unknown:
-            (title, recovery) = ("Install failed", "See the log for the full output.")
+            (title, recovery) = (String(localized: "Install failed"), String(localized: "See the log for the full output."))
         }
         return DeployError(kind: kind, title: title, recovery: recovery, raw: raw)
     }

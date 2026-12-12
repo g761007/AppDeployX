@@ -10,16 +10,16 @@ nonisolated enum InstallGate {
     /// Device problems known before installing, from the device list.
     static func deviceBlockReason(_ device: Device) -> String? {
         if device.backend == .iosDeploy && device.connection == .wifi {
-            return "ios-deploy supports USB only. Connect \(device.name) with a cable, or remove the ForceBackend override."
+            return String(localized: "ios-deploy supports USB only. Connect \(device.name) with a cable, or remove the ForceBackend override.")
         }
         if !device.isPaired {
-            return "\(device.name) is not paired with this Mac. Unlock it, tap Trust, then refresh."
+            return String(localized: "\(device.name) is not paired with this Mac. Unlock it, tap Trust, then refresh.")
         }
         if device.developerModeEnabled == false {
-            return "Developer Mode is off on \(device.name). Turn it on in Settings > Privacy & Security > Developer Mode, then refresh."
+            return String(localized: "Developer Mode is off on \(device.name). Turn it on in Settings > Privacy & Security > Developer Mode, then refresh.")
         }
         if !device.canInstall {
-            return "\(device.name) can't accept installs right now. Unlock it and refresh, or install ios-deploy for older iOS versions."
+            return String(localized: "\(device.name) can't accept installs right now. Unlock it and refresh, or install ios-deploy for older iOS versions.")
         }
         return nil
     }
