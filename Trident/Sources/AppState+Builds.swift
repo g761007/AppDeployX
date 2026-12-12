@@ -40,8 +40,10 @@ extension AppState {
                 let wasActive = activeOverrideIDs
                 appInfo = try? AppBundleInfo.read(appURL: appURL)
                 appendLog("New build of \(currentAppName ?? "the app"): (\(build.buildNumber ?? "?")).")
+                announce(UIText.announceBuild(build.buildNumber ?? "?"))
                 for id in wasActive.subtracting(activeOverrideIDs).sorted() {
                     appendLog("Install Anyway for \(deviceName(id)) was for an older build; the check is back on.")
+                    announce(UIText.announceResumed(deviceName(id)))
                 }
             }
         } else if let entry = currentEntry, let url = bestURL(for: entry) {

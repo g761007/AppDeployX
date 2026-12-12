@@ -69,6 +69,15 @@ nonisolated enum UIText {
         String(localized: "Imported from AppDeployX: \(groups) groups, \(apps) apps")
     }
 
+    // MARK: VoiceOver announcements (spec §6)
+
+    static func announceSwitched(_ app: String, basis: String?) -> String {
+        guard let basis else { return String(localized: "\(app), nothing checked") }
+        return String(localized: "\(app), \(basis)")
+    }
+    static func announceBuild(_ build: String) -> String { String(localized: "Build is now \(build)") }
+    static func announceResumed(_ device: String) -> String { String(localized: "Check resumed for \(device)") }
+
     // MARK: Empty ⌘ number (shown alone for about 4 seconds)
 
     static func emptySlot(_ slot: Int, removed: String) -> String {

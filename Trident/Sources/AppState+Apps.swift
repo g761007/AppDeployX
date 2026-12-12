@@ -7,6 +7,7 @@
 
 import Foundation
 import AppKit
+import SwiftUI
 
 extension AppState {
     var currentEntry: AppEntry? { currentBundleID.flatMap(roster.entry) }
@@ -50,6 +51,7 @@ extension AppState {
         groupOtherApp = nil
         appURL = bestURL(for: entry)
         selection = TargetRules.onSwitch(to: bundleID, records: records, groups: groups)
+        announce(UIText.announceSwitched(entry.displayName, basis: basisText))
         if let url = appURL { appendLog("Switched to \(entry.displayName): \(url.path)") }
         else { appendLog("Switched to \(entry.displayName): no build found.") }
     }
@@ -75,7 +77,15 @@ extension AppState {
             return
         }
         NSSound.beep()
-        showTransient(StatusLine.emptySlotItem(slot: slot, resolution: resolution))
+        let item = StatusLine.emptySlotItem(slot: slot, resolution: resolution)
+        showTransient(item)
+        if let item { announce(item.text) }
+    }
+
+    /// VoiceOver announcement when the target changes without the user looking (spec §6).
+    func announce(_ text: String) {
+        guard !isFixture, !SettingsStore.isTestHost else { return }
+        AccessibilityNotification.Announcement(text).post()
     }
 
     /// Shows a message alone on the status line for about 4 seconds.
