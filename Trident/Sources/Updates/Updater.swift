@@ -18,6 +18,8 @@ final class AppUpdater {
     static let placeholderPublicKey = "REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY"
 
     let controller: SPUStandardUpdaterController
+    /// Holds "Install and Relaunch" while a batch is installing (weakly referenced by Sparkle).
+    let delegate = UpdaterDelegate()
 
     init(bundle: Bundle = .main) {
         let key = bundle.object(forInfoDictionaryKey: "SUPublicEDKey") as? String
@@ -25,10 +27,41 @@ final class AppUpdater {
         // The unit tests' host and Debug UI fixtures never start Sparkle (no update prompts).
         let isFixture = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)["UIFixture"] != nil
         controller = SPUStandardUpdaterController(startingUpdater: hasRealKey && !SettingsStore.isTestHost && !isFixture,
-                                                  updaterDelegate: nil, userDriverDelegate: nil)
+                                                  updaterDelegate: delegate, userDriverDelegate: nil)
     }
 
     var updater: SPUUpdater { controller.updater }
+}
+
+/// Waits for the end of a batch before letting an update relaunch the app (spec §7):
+/// a relaunch in the middle would stop the running installs.
+final class RelaunchGate {
+    private var pending: (() -> Void)?
+    var isWaiting: Bool { pending != nil }
+
+    /// Returns true when the relaunch must wait; `relaunch` then runs at `batchEnded()`.
+    func shouldPostpone(isBusy: Bool, relaunch: @escaping () -> Void) -> Bool {
+        guard isBusy else { return false }
+        pending = relaunch
+        return true
+    }
+
+    func batchEnded() {
+        let relaunch = pending
+        pending = nil
+        relaunch?()
+    }
+}
+
+final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
+    let gate = RelaunchGate()
+    /// Whether a batch is installing now; set by the app once its state exists.
+    var isBusy: () -> Bool = { false }
+
+    func updater(_ updater: SPUUpdater, shouldPostponeRelaunchForUpdate item: SUAppcastItem,
+                 untilInvoking installHandler: @escaping () -> Void) -> Bool {
+        gate.shouldPostpone(isBusy: isBusy(), relaunch: installHandler)
+    }
 }
 
 /// Mirrors `SPUUpdater.canCheckForUpdates` so the menu item enables and disables itself.

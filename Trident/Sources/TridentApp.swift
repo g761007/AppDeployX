@@ -17,6 +17,11 @@ struct TridentApp: App {
         Window("Trident", id: "main") {
             ContentView()
                 .environmentObject(appState)
+                .onAppear {
+                    let delegate = appUpdater.delegate
+                    delegate.isBusy = { [weak appState] in appState?.isInstalling ?? false }
+                    appState.onBatchIdle = { delegate.gate.batchEnded() }
+                }
                 // The window's minimum is 900×600 including the toolbar (spec §2).
                 .frame(minWidth: 900, minHeight: 548)
         }
