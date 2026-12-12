@@ -145,7 +145,10 @@ struct DeviceRowView: View {
 
     @ViewBuilder
     private var status: some View {
-        if let job {
+        if let job, case .skipped(let reason, true) = job.state {
+            // Stopped by the preflight check: the same orange tag as before the batch (spec §3.4).
+            preflight(reason, skipped: true)
+        } else if let job {
             JobStatusView(job: job, build: state.pageBatch?.buildNumber(for: job))
         } else if state.isInstalling, state.batchBundleID == state.currentBundleID {
             Text(row.device != nil && row.isChecked ? "Joins the next install" : "Not in this batch").foregroundStyle(.secondary)
@@ -182,9 +185,10 @@ struct DeviceRowView: View {
         }
     }
 
-    /// Preflight tag: the only way to "Install Anyway" is to read the reason first.
+    /// Preflight tag: the only way to "Install Anyway" is to read the reason first. One style
+    /// before and after a batch; `skipped` is true when this batch already skipped the device.
     @ViewBuilder
-    private func preflight(_ problem: String) -> some View {
+    private func preflight(_ problem: String, skipped: Bool = false) -> some View {
         let override = state.overrideStatus(for: row.id)
         VStack(alignment: .leading, spacing: 1) {
             Button {
@@ -209,7 +213,7 @@ struct DeviceRowView: View {
             case .resumed:
                 Text("Check resumed (build changed)").font(.caption).foregroundStyle(.orange)
             case .none:
-                Text(row.isChecked ? "Will be skipped" : "").font(.caption).foregroundStyle(.secondary)
+                Text(skipped ? "Skipped" : row.isChecked ? "Will be skipped" : "").font(.caption).foregroundStyle(.secondary)
             }
         }
         .onAppear {
