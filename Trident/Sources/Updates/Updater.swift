@@ -14,7 +14,7 @@ import Sparkle
 /// carries a real `SUPublicEDKey`; with the repository placeholder (development
 /// builds before the owner's key is added) it stays stopped and the menu item is disabled.
 final class AppUpdater {
-    /// Must match the placeholder in Config/AppDeployX-Info.plist; scripts/release.sh refuses to build while it is present.
+    /// Must match the placeholder in Config/Trident-Info.plist; scripts/release.sh refuses to build while it is present.
     static let placeholderPublicKey = "REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY"
 
     let controller: SPUStandardUpdaterController

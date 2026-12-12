@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds a signed, notarized and stapled AppDeployX release zip.
+# Builds a signed, notarized and stapled Trident release zip.
 #
 # Required environment variables (never commit their values):
 #   DEVELOPER_ID_APPLICATION  Developer ID Application identity: SHA-1 hash or full name,
@@ -29,11 +29,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUTPUT_DIR="${OUTPUT_DIR:-$ROOT/dist}"
 WORK="$ROOT/build/release"
-ARCHIVE="$WORK/AppDeployX.xcarchive"
-APP="$WORK/AppDeployX.app"
+ARCHIVE="$WORK/Trident.xcarchive"
+APP="$WORK/Trident.app"
 SOURCE_PACKAGES="$WORK/SourcePackages"
 SPARKLE_BIN="$SOURCE_PACKAGES/artifacts/sparkle/Sparkle/bin"
-INFO_PLIST_SOURCE="$ROOT/Config/AppDeployX-Info.plist"
+INFO_PLIST_SOURCE="$ROOT/Config/Trident-Info.plist"
 KEY_PLACEHOLDER="REPLACE_WITH_SPARKLE_PUBLIC_ED_KEY"
 
 step() { print -P "%B==> $1%b"; }
@@ -43,7 +43,7 @@ fail() { print -u2 "ERROR: $1"; exit 1; }
 # a build without the real key could never install an update.
 SOURCE_KEY=$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$INFO_PLIST_SOURCE" 2>/dev/null || true)
 if [[ -z "$SOURCE_KEY" || "$SOURCE_KEY" == "$KEY_PLACEHOLDER" ]]; then
-  fail "SUPublicEDKey in Config/AppDeployX-Info.plist is not set (still \"$KEY_PLACEHOLDER\"). Put the Sparkle public key there first (see README, Releasing)."
+  fail "SUPublicEDKey in Config/Trident-Info.plist is not set (still \"$KEY_PLACEHOLDER\"). Put the Sparkle public key there first (see README, Releasing)."
 fi
 
 rm -rf "$WORK"
@@ -51,8 +51,8 @@ mkdir -p "$WORK" "$OUTPUT_DIR"
 
 step "Archiving (Release, unsigned)"
 xcodebuild archive \
-  -project "$ROOT/AppDeployX.xcodeproj" \
-  -scheme AppDeployX \
+  -project "$ROOT/Trident.xcodeproj" \
+  -scheme Trident \
   -configuration Release \
   -destination 'generic/platform=macOS' \
   -archivePath "$ARCHIVE" \
@@ -60,11 +60,11 @@ xcodebuild archive \
   CODE_SIGNING_ALLOWED=NO \
   -quiet
 
-ditto "$ARCHIVE/Products/Applications/AppDeployX.app" "$APP"
+ditto "$ARCHIVE/Products/Applications/Trident.app" "$APP"
 
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")
 BUILD=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")
-ZIP="$OUTPUT_DIR/AppDeployX-$VERSION.zip"
+ZIP="$OUTPUT_DIR/Trident-$VERSION.zip"
 step "Version $VERSION ($BUILD)"
 
 step "Checking the Sparkle public key"
@@ -111,7 +111,7 @@ done
 print "Sparkle parts are signed with the app's team and hardened runtime."
 
 step "Notarizing"
-SUBMIT_ZIP="$WORK/AppDeployX-notarize.zip"
+SUBMIT_ZIP="$WORK/Trident-notarize.zip"
 ditto -c -k --keepParent "$APP" "$SUBMIT_ZIP"
 RESULT_JSON="$WORK/notarize.json"
 xcrun notarytool submit "$SUBMIT_ZIP" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json > "$RESULT_JSON"
