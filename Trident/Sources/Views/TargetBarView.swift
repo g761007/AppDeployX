@@ -159,7 +159,7 @@ struct StatusLineView: View {
             line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 3))
             line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 2))
             line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 1))
-            // Last resort: one message, truncated in the middle; the bar never grows.
+            // Last resort: one message, cut at the end (full text in the tooltip); the bar never grows.
             line(StatusLine.compose(items, transient: state.transientStatus, maxVisible: 1), fits: false)
         }
         .font(.callout)
@@ -170,7 +170,7 @@ struct StatusLineView: View {
             if composed.isWarning { Text("⚠").accessibilityLabel(Text("Warning")) }
             ForEach(Array(composed.visible.enumerated()), id: \.offset) { i, item in
                 if i > 0 { Text("·") }
-                Text(item.text).lineLimit(1)
+                Text(item.text).lineLimit(1).help(item.text)
                 if let title = item.actionTitle, let action = item.action {
                     Button(title) { perform(action) }.buttonStyle(.link)
                 }
@@ -182,7 +182,7 @@ struct StatusLineView: View {
             }
         }
         .foregroundStyle(composed.isWarning ? Color.orange : Color.secondary)
-        .truncationMode(.middle)
+        .truncationMode(.tail)
         .fixedSize(horizontal: fits, vertical: false)
     }
 

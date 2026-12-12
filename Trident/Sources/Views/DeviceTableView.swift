@@ -55,7 +55,10 @@ struct DeviceTableView: View {
                 batchActions(batch)
             } else {
                 Text("Devices").font(.headline)
+                // The counts keep their room; the basis on the right is cut first.
                 Text(UIText.idleCounts(state.idleCounts)).foregroundStyle(.secondary).monospacedDigit()
+                    .help(UIText.idleCounts(state.idleCounts))
+                    .layoutPriority(1)
                 Spacer(minLength: 4)
                 basis
             }
@@ -92,7 +95,7 @@ struct DeviceTableView: View {
                     .disabled(state.isInstalling)
             }
         } else if let text = state.basisText {
-            Text(text).foregroundStyle(.secondary).truncationMode(.middle)
+            Text(text).foregroundStyle(.secondary).truncationMode(.tail).help(text)
         }
     }
 }

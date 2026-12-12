@@ -105,10 +105,10 @@ struct DetailView: View {
             let builds = record.installedBuilds.map(\.build).joined(separator: ", ")
             let when = record.results.compactMap(\.at).max().map { $0.formatted(.relative(presentation: .named)) }
             if record.results.allSatisfy({ $0.outcome == .imported }) {
-                Text("Last batch: \(app) · \(record.results.count) devices (from AppDeployX 1.2, no results)")
+                Text(UIText.lastBatchImported(app: app, devices: record.results.count))
                     .font(.callout).foregroundStyle(.secondary)
             } else {
-                Text("Last batch: \(app) (\(builds)) · \(record.results.count) devices: \(installed) installed · \(when ?? "")")
+                Text(UIText.lastBatch(app: app, builds: builds, devices: record.results.count, installed: installed, when: when ?? ""))
                     .font(.callout).foregroundStyle(.secondary)
             }
         }

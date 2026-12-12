@@ -30,9 +30,39 @@ struct TraditionalChineseStatusTests {
         #expect(String(format: format, "Lumen", "319", "318", "319") == "Lumen 剛建置 (319)。上一批是 (318)：重試會改裝 319。")
     }
 
+    /// The empty state's title and its status line must not read the same (they did: "選 App → 選手機" twice).
+    @Test func emptyStateTitleAndStatusDiffer() throws {
+        #expect(try zh("Choose an app → choose devices") != zh("Choose an app, then choose devices."))
+    }
+
     @Test func countsReadLikeTheSpec() throws {
         let format = try zh("%lld connected · %lld checked: %lld will install · %lld skipped")
         #expect(String(format: format, 3, 3, 2, 1) == "3 台連線 · 3 勾選：2 會安裝 · 1 略過")
+    }
+}
+
+/// English counts use the plural rule ("1 device", never "1 devices").
+struct EnglishPluralTests {
+    @Test func lastBatchLineSaysOneDevice() {
+        #expect(UIText.lastBatch(app: "Orbit Notes", builds: "7", devices: 1, installed: 1, when: "2 weeks ago")
+                == "Last batch: Orbit Notes (7) · 1 device: 1 installed · 2 weeks ago")
+        #expect(UIText.lastBatch(app: "Lumen", builds: "317", devices: 2, installed: 2, when: "yesterday")
+                == "Last batch: Lumen (317) · 2 devices: 2 installed · yesterday")
+    }
+
+    @Test func importedLastBatchSaysOneDevice() {
+        #expect(UIText.lastBatchImported(app: "Quill", devices: 1)
+                == "Last batch: Quill · 1 device (from AppDeployX 1.2, no results)")
+        #expect(UIText.lastBatchImported(app: "Quill", devices: 3)
+                == "Last batch: Quill · 3 devices (from AppDeployX 1.2, no results)")
+    }
+
+    /// "Install updates all 2" read badly; two devices are "both".
+    @Test func mixedBuildsSaysBothForTwoDevices() {
+        #expect(UIText.mixedBuilds(stillOld: "Test B", old: "318", total: 2, new: "319")
+                == "Test B still on (318). Install updates both to 319.")
+        #expect(UIText.mixedBuilds(stillOld: "Test B and Test C", old: "318", total: 3, new: "319")
+                == "Test B and Test C still on (318). Install updates all 3 to 319.")
     }
 }
 

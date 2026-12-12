@@ -51,7 +51,8 @@ nonisolated enum UIText {
         String(localized: "\(app) was just built (\(new)) · Install Anyway on \(device) was for \(old) only; the check is back on")
     }
     static func mixedBuilds(stillOld: String, old: String, total: Int, new: String) -> String {
-        String(localized: "\(stillOld) still on (\(old)). Install updates all \(total) to \(new).")
+        if total == 2 { return String(localized: "\(stillOld) still on (\(old)). Install updates both to \(new).") }
+        return String(localized: "\(stillOld) still on (\(old)). Install updates all \(total) to \(new).")
     }
 
     // MARK: Level 4: information
@@ -110,6 +111,17 @@ nonisolated enum UIText {
         if c.installing > 0 { parts.append(String(localized: "\(c.installing) installing")) }
         if c.waiting > 0 { parts.append(String(localized: "\(c.waiting) waiting")) }
         return String(localized: "\(c.total) devices: \(parts.joined(separator: " · "))")
+    }
+    /// "Last batch: Lumen (317) · 2 devices: 2 installed · yesterday" (device count uses the plural rule).
+    static func lastBatch(app: String, builds: String, devices: Int, installed: Int, when: String) -> String {
+        let installedText = String(localized: "\(installed) installed")
+        let counts = String(localized: "\(devices) devices: \(installedText)")
+        return String(localized: "Last batch: \(app) (\(builds)) · \(counts) · \(when)")
+    }
+    /// A record imported from AppDeployX 1.2 has targets but no results.
+    static func lastBatchImported(app: String, devices: Int) -> String {
+        let count = String(localized: "\(devices) devices")
+        return String(localized: "Last batch: \(app) · \(count) (from AppDeployX 1.2, no results)")
     }
     static func mixedBuildsTag(_ builds: [(build: String, count: Int)]) -> String {
         let list = builds.map { "\($0.build) ×\($0.count)" }.joined(separator: " · ")

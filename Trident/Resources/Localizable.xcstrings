@@ -133,6 +133,16 @@
         }
       }
     },
+    "%@ still on (%@). Install updates both to %@." : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 還是 (%2$@)。按「安裝」會把 2 台都更新到 %3$@。"
+          }
+        }
+      }
+    },
     "%@ stopped by the preflight check" : {
       "localizations" : {
         "zh-Hant" : {
@@ -779,7 +789,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選 App → 選手機"
+            "value" : "先選 App，再勾選要裝的手機。"
           }
         }
       }
@@ -1220,22 +1230,22 @@
         }
       }
     },
-    "Last batch: %@ (%@) · %lld devices: %lld installed · %@" : {
+    "Last batch: %@ (%@) · %@ · %@" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一批：%1$@ (%2$@) · 共 %3$lld 台：%4$lld 已安裝 · %5$@"
+            "value" : "上一批：%1$@ (%2$@) · %3$@ · %4$@"
           }
         }
       }
     },
-    "Last batch: %@ · %lld devices (from AppDeployX 1.2, no results)" : {
+    "Last batch: %@ · %@ (from AppDeployX 1.2, no results)" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上一批：%1$@ · %2$lld 台（來自 AppDeployX 1.2，沒有結果）"
+            "value" : "上一批：%1$@ · %2$@（來自 AppDeployX 1.2，沒有結果）"
           }
         }
       }

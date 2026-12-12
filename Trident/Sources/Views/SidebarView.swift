@@ -170,7 +170,9 @@ struct AppRow: View {
                 Text("\(build.info.versionText ?? "") · \(build.info.buildDate.map(Self.when) ?? "")").foregroundStyle(.secondary)
             }
         } else {
-            Text("Build not found").foregroundStyle(.orange)
+            // On the selected (accent) row orange has too little contrast; use the row's text color.
+            Text("Build not found")
+                .foregroundStyle(state.currentBundleID == entry.id ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
         }
     }
 
