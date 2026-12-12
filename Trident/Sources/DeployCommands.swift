@@ -24,8 +24,15 @@ struct DeployCommands: Commands {
                 .disabled(!state.isInstalling)
             Divider()
             Button("Switch App…") {
+                // A collapsed sidebar opens first; the list takes focus once it is on screen,
+                // then ↑↓ switch apps.
+                let wasHidden = state.sidebarVisibility == .detailOnly
                 state.sidebarVisibility = .all
-                state.sidebarFocusRequest += 1
+                if wasHidden {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { state.sidebarFocusRequest += 1 }
+                } else {
+                    state.sidebarFocusRequest += 1
+                }
             }
             .keyboardShortcut("k", modifiers: .command)
             ForEach(1...AppRoster.maxSlot, id: \.self) { slot in

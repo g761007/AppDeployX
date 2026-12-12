@@ -24,6 +24,12 @@ struct ContentView: View {
                 .navigationTitle(state.currentAppName ?? "Trident")
                 .navigationSubtitle(state.versionText)
                 .toolbar {
+                    // Sidebar collapsed (AF15): the apps are still one click away in the title bar.
+                    ToolbarItem(placement: .navigation) {
+                        if state.sidebarVisibility == .detailOnly, !state.roster.entries.isEmpty {
+                            AppSwitchMenu()
+                        }
+                    }
                     ToolbarItemGroup(placement: .primaryAction) {
                         Button {
                             state.refreshDevices()
@@ -63,6 +69,33 @@ struct ContentView: View {
             guard !state.isFixture else { return }
             state.rescanBuilds()
         }
+    }
+}
+
+/// "Lumen ⌘1 ▾": every app with its ⌘ number, for when the sidebar is collapsed.
+struct AppSwitchMenu: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        Menu {
+            ForEach(state.roster.entries) { entry in
+                Button {
+                    state.switchApp(to: entry.id)
+                } label: {
+                    Text(verbatim: Self.title(entry, current: state.currentBundleID))
+                }
+            }
+        } label: {
+            Text(verbatim: state.currentEntry.map { Self.title($0, current: nil) } ?? "Trident")
+        }
+        .fixedSize()
+        .help(Text("Switch App…"))
+        .accessibilityLabel(Text("Switch App…"))
+    }
+
+    nonisolated static func title(_ entry: AppEntry, current: String?) -> String {
+        let mark = entry.id == current ? "✓ " : ""
+        return mark + entry.displayName + (entry.slot.map { "  ⌘\($0)" } ?? "")
     }
 }
 

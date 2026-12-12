@@ -87,3 +87,15 @@ struct AppRosterTests {
         #expect(base == BuildIdentity(path: "/a/Lumen.app", buildDate: now, buildNumber: "318"))
     }
 }
+
+/// AF15: with the sidebar collapsed, the title bar menu lists every app with its ⌘ number.
+struct AppSwitchMenuTests {
+    @Test func entriesShowTheirNumberAndTheCurrentOneIsTicked() {
+        let t = Date(timeIntervalSince1970: 0)
+        let lumen = AppEntry(id: "lumen", displayName: "Lumen", slot: 1, addedAt: t)
+        let late = AppEntry(id: "late", displayName: "Late", slot: nil, addedAt: t)
+        #expect(AppSwitchMenu.title(lumen, current: "lumen") == "✓ Lumen  ⌘1")
+        #expect(AppSwitchMenu.title(lumen, current: nil) == "Lumen  ⌘1")
+        #expect(AppSwitchMenu.title(late, current: "lumen") == "Late")
+    }
+}
